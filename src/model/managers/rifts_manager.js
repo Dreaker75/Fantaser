@@ -26,7 +26,7 @@ export class RiftsManager {
     /**
      * Get the current level of the Rift for the specified Resource
      * @param {string} _resourceId ID of the Rift's Resource
-     * @returns The current level of the Rift, or 1 if no Rift found for this element
+     * @returns The current level of the Rift, or 1 if no Rift was found for this resource
      */
     getRiftLevel = _resourceId => {
         if (undefined === this.rifts[_resourceId]) {

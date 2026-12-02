@@ -35,6 +35,24 @@ export class PlayerManager {
         return capacities;
     }
 
+    /**
+     * Obtain the Resource from the Element passed in which has the specified Tier (1 by default)
+     * @param {String} _elementId The Element's ID
+     * @param {Number} _tier The Tier of the desired Resource
+     * @returns The ID of the Resource corresponding to that Element and Tier, or null if no Resource with those specifications was found
+     */
+    getResourceFromElement(_elementId, _tier = 1) {
+        let resourceObtained = null;
+
+        Array.from(Object.values(RESOURCES)).forEach(resource => {
+            if (resource.ELEMENT === _elementId && resource.TIER === _tier) {
+                resourceObtained = resource.ID;
+            }
+        });
+
+        return resourceObtained;
+    }
+
     ////////////////////////////////////////////////
     // MUTATORS
     ////////////////////////////////////////////////

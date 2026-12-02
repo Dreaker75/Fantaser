@@ -13,3 +13,6 @@
 
 ## 0.4.0
  - The player can now craft new resources with the ones they generate, allowing them to level up their Rift or main levels to the maximum
+
+## 0.5.0
+ - The game now saves the player's progress, and they can export and import saves.

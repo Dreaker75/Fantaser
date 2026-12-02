@@ -1,4 +1,4 @@
-import { GAME_NAME, GAME_VERSION, RESOURCES, SAVE_KEYS } from "../data/constants.js";
+import { GAME_NAME, GAME_VERSION, ID_STRINGS, RESOURCES, SAVE_KEYS } from "../data/constants.js";
 
 export class SaveManager {
     ////////////////////////////////////////////////
@@ -18,6 +18,18 @@ export class SaveManager {
         return Number(localStorage.getItem(_resourceId));
     }
 
+    getSavedFamiliarLevel = familiarId => {
+        return Number(localStorage.getItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.LEVEL]));
+    }
+
+    getSavedFamiliarStage = familiarId => {
+        return Number(localStorage.getItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.STAGE]));
+    }
+
+    getSavedFamiliarExperience = familiarId => {
+        return Number(localStorage.getItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.EXP]));
+    }
+
     ////////////////////////////////////////////////
     // MUTATORS
     // - Creates or replaces the specified data with the given value
@@ -32,6 +44,18 @@ export class SaveManager {
 
     saveResourceAmount = (_resourceId, amount) => {
         localStorage.setItem(_resourceId, amount);
+    }
+
+    saveFamiliarLevel = (familiarId, level) => {
+        localStorage.setItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.LEVEL], level);
+    }
+
+    saveFamiliarStage = (familiarId, stage) => {
+        localStorage.setItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.STAGE], stage);
+    }
+
+    saveFamiliarExperience = (familiarId, experience) => {
+        localStorage.setItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.EXP], experience);
     }
 
     ////////////////////////////////////////////////

@@ -1,4 +1,5 @@
-import { ELEMENTAL, ELEMENTS, RESOURCES, TEMPLATE_STRINGS } from "./constants.js";
+import { replaceElementTemplates } from "../helpers/helpers.js";
+import { ID_STRINGS, RESOURCES, TEMPLATE_STRINGS } from "./constants.js";
 
 export class RiftsData {
     levelUpRequirements = {};
@@ -248,7 +249,7 @@ export class RiftsData {
         ];
 
         // The elemental Rifts all have the same requirements but with different Elements, so we store the requirements in a generic template format
-        this.levelUpRequirements[ELEMENTAL] = [
+        this.levelUpRequirements[ID_STRINGS.ELEMENTAL] = [
             // Level 1
             [
                 {RESOURCE: TEMPLATE_STRINGS.TIER1, AMOUNT: 10},
@@ -509,72 +510,10 @@ export class RiftsData {
         }
 
         // The level cannot be higher than the amount of elements in the level up array
-        if (this.levelUpRequirements[ELEMENTAL].length < level) {
+        if (this.levelUpRequirements[ID_STRINGS.ELEMENTAL].length < level) {
             return null;
         }
 
-        let tier1, tier2, tier3, tier4;
-
-        // Grab the corresponding resource based on the Element received
-        switch (resource) {
-            case RESOURCES.FIRE_ESSENCE.ID:
-                tier1 = RESOURCES.FIRE_ESSENCE.ID;
-                tier2 = RESOURCES.FIRE_FRAGMENT.ID;
-                tier3 = RESOURCES.FIRE_GEM.ID;
-                tier4 = RESOURCES.RUBY.ID;
-                break;
-            case RESOURCES.WATER_ESSENCE.ID:
-                tier1 = RESOURCES.WATER_ESSENCE.ID;
-                tier2 = RESOURCES.WATER_FRAGMENT.ID;
-                tier3 = RESOURCES.WATER_GEM.ID;
-                tier4 = RESOURCES.SAPPHIRE.ID;
-                break;
-            case RESOURCES.WIND_ESSENCE.ID:
-                tier1 = RESOURCES.WIND_ESSENCE.ID;
-                tier2 = RESOURCES.WIND_FRAGMENT.ID;
-                tier3 = RESOURCES.WIND_GEM.ID;
-                tier4 = RESOURCES.EMERALD.ID;
-                break;
-            case RESOURCES.THUNDER_ESSENCE.ID:
-                tier1 = RESOURCES.THUNDER_ESSENCE.ID;
-                tier2 = RESOURCES.THUNDER_FRAGMENT.ID;
-                tier3 = RESOURCES.THUNDER_GEM.ID;
-                tier4 = RESOURCES.TOPAZ.ID;
-                break;
-            case RESOURCES.EARTH_ESSENCE.ID:
-                tier1 = RESOURCES.EARTH_ESSENCE.ID;
-                tier2 = RESOURCES.EARTH_FRAGMENT.ID;
-                tier3 = RESOURCES.EARTH_GEM.ID;
-                tier4 = RESOURCES.ZIRCON.ID;
-                break;
-            case RESOURCES.LIGHT_ESSENCE.ID:
-                tier1 = RESOURCES.LIGHT_ESSENCE.ID;
-                tier2 = RESOURCES.LIGHT_FRAGMENT.ID;
-                tier3 = RESOURCES.LIGHT_GEM.ID;
-                tier4 = RESOURCES.DIAMOND.ID;
-                break;
-            case RESOURCES.DARK_ESSENCE.ID:
-                tier1 = RESOURCES.DARK_ESSENCE.ID;
-                tier2 = RESOURCES.DARK_FRAGMENT.ID;
-                tier3 = RESOURCES.DARK_GEM.ID;
-                tier4 = RESOURCES.OBSIDIAN.ID;
-                break;
-            default:
-                return null;
-        }
-
-        // We create a full copy of the object (So the original isn't modified)
-        let requirements = structuredClone(this.levelUpRequirements[ELEMENTAL][level - 1]);
-        
-        // Update the template strings with the correct resource
-        requirements.forEach(requirement => {
-            requirement.RESOURCE = requirement.RESOURCE.replace(TEMPLATE_STRINGS.TIER1, tier1);
-            requirement.RESOURCE = requirement.RESOURCE.replace(TEMPLATE_STRINGS.TIER2, tier2);
-            requirement.RESOURCE = requirement.RESOURCE.replace(TEMPLATE_STRINGS.TIER3, tier3);
-            requirement.RESOURCE = requirement.RESOURCE.replace(TEMPLATE_STRINGS.TIER4, tier4);
-        });
-
-        // Return the correct requirements
-        return requirements;
+        return replaceElementTemplates(RESOURCES[resource].ELEMENT, this.levelUpRequirements[ID_STRINGS.ELEMENTAL][level - 1])
     }
 }

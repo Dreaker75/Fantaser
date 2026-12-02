@@ -1,10 +1,11 @@
-import { ELEMENTS, MENUS, RESOURCES, MAX_NUM_ITEM_REQS } from "../model/data/constants.js";
+import { ELEMENTS, MENUS, RESOURCES, FAMILIARS, FAMILIAR_STAGES, FAMILIARS_LEVELS, ID_STRINGS } from "../model/data/constants.js";
 
 export class View {
     // Collection of elements that display the current amount of each resource
     #tier1ResourceDisplays = {};
     #riftDisplays = {};
     #craftingReceipesDivs = {};
+    #familiarsDivs = {};
 
     // Menu elements
     #mainMenusDivs = {};
@@ -21,6 +22,7 @@ export class View {
     #resourceCheckModalTitle;
     #resourceCheckModalSuccessButton;
     #resourceCheckModalReqsList;
+    #resourceCheckModalInstance;
 
     // Player level elements
     #buttonOpenPlayerLevelUpModal;
@@ -35,6 +37,7 @@ export class View {
         this.#mainMenusDivs[MENUS.RIFTS] = document.getElementById("rifts-menu");
         this.#mainMenusDivs[MENUS.PLAYER] = document.getElementById("player-menu");
         this.#mainMenusDivs[MENUS.CRAFT] = document.getElementById("craft-menu");
+        this.#mainMenusDivs[MENUS.FAMILIARS] = document.getElementById("familiars-menu");
 
         this.#informationModal = document.getElementById("information-modal");
         this.#informationModalTitle = this.#informationModal.querySelector(".modal-title");
@@ -46,6 +49,7 @@ export class View {
         this.#resourceCheckModalTitle = this.#resourceCheckModal.querySelector(".modal-title");
         this.#resourceCheckModalSuccessButton = this.#resourceCheckModal.querySelector(".modal-body button");
         this.#resourceCheckModalReqsList = this.#resourceCheckModal.querySelectorAll(".resource-requirement-div");
+        this.#resourceCheckModalInstance = bootstrap.Modal.getOrCreateInstance(this.#resourceCheckModal);
 
         // Grab each resource line to update them later
         this.#buttonOpenPlayerLevelUpModal = document.getElementById("player-level-up-info").querySelector("button[name=level-up-button]");
@@ -86,6 +90,14 @@ export class View {
             // Save the resource in the dictionary
             this.#craftingReceipesDivs[resourceId] = craftingReceipe;
         });
+
+        // Obtain all Familiars' displays
+        Array.from(document.querySelectorAll(".familiar-div")).forEach(familiarDiv => {
+            // Grab the Familiar's ID from the element's data
+            let familiarId = familiarDiv.dataset.familiar;
+            // Store the div for future access
+            this.#familiarsDivs[familiarId] = familiarDiv;
+        });
     }
 
     //#region Main menus
@@ -115,11 +127,11 @@ export class View {
         if (!_unlocked) {
             // TODO: Show the Locked icon on top of the resource icon, and maybe lock the rift as well (though still hide the name of the resources/rift)
             this.#tier1ResourceDisplays[_resourceId].querySelector("span").textContent = "?";
-            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").src = "images/Unknown Resource Icon.png";
+            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").src = "images/resources/Unknown Resource Icon.png";
             this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").alt = "Unknown Resource";
 
             this.#riftDisplays[_resourceId].querySelector("h2").textContent = "???";
-            this.#riftDisplays[_resourceId].querySelector("img").src = "images/UnknownRift.png";
+            this.#riftDisplays[_resourceId].querySelector("img").src = "images/rifts/UnknownRift.png";
             this.#riftDisplays[_resourceId].querySelector("img").alt = "Unknown Rift";
             this.#riftDisplays[_resourceId].querySelector("button").setAttribute("disabled", "");
             return;
@@ -170,7 +182,7 @@ export class View {
         // If the level up requirements are null, the player is already max level
         if (levelUpReqs === null) {
             // Close the Modal if it's opened, like when levelling to Max Level
-            this.closeLevelUpModal();
+            this.closeResourceCheckModal();
             // Hide the button
             this.#buttonOpenPlayerLevelUpModal.setAttribute("hidden", "");
             return;
@@ -180,6 +192,10 @@ export class View {
 
         // Update the modal with the appropriate information
         this.#updateModalResourceRequirements(levelUpReqs, this.#resourceCheckModalReqsList, "Level " + playerLevel, "Level Up");
+    }
+
+    openPlayerLevelUpModal() {
+        this.#openResourceCheckModal();
     }
 
     /**
@@ -211,7 +227,7 @@ export class View {
         // Only update the Rift if it is unlocked
         if (_unlocked) {
             this.#riftDisplays[_resourceId].querySelector(".rift-level").textContent = _currLevel;
-            this.#riftDisplays[_resourceId].querySelector("img").src = "images/" + _riftImage + ".png";
+            this.#riftDisplays[_resourceId].querySelector("img").src = "images/rifts/" + _riftImage + ".png";
             this.#riftDisplays[_resourceId].querySelector("img").alt = _riftImageAlt;
 
             // Hide or show the button depending on whether the Rift has reached max Level
@@ -221,28 +237,6 @@ export class View {
                 this.#riftDisplays[_resourceId].querySelector("button[name='level-up-button']").removeAttribute("hidden")
             }
         }
-    }
-
-    /**
-     * Updates the display of the Rift's level up modal
-     * @param {String} riftResource ID of the Rift's Resource
-     * @param {Number} currLevel The Rift's current level
-     * @param {Array} levelRequirements List of objects with the requirements to level up the Rift
-     */
-    updateLevelUpRiftModal(riftResource, currLevel, levelRequirements) {
-        // If the level up requirements are null, don't open the menu and disable the Rift's Level Up button
-        if (levelRequirements === null) {
-            // Hide the button
-            this.#riftDisplays[riftResource].querySelector("button[name='level-up-button']").setAttribute("disabled", "");
-            return;
-        }
-
-        this.#riftDisplays[riftResource].querySelector("button[name='level-up-button']").removeAttribute("disabled");
-
-        // Update the modal with the appropriate information
-        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, ELEMENTS[RESOURCES[riftResource].ELEMENT].DISPLAY_NAME + " Rift - Level " + currLevel, "Level Up");
-        
-        // TODO: Display the modal? (NOTE: Currently being done by bootstrap, so try to move it here if it causes issues)
     }
 
     /**
@@ -270,7 +264,7 @@ export class View {
         currCraftReceipeDiv.querySelector("span[name='resource-amount-owned']").textContent = _unlocked ? _resourceCurrAmount : "-";
 
         // Update the image of the Resource being crafted
-        currCraftReceipeDiv.querySelector("img").src = "images/" + (_unlocked ? RESOURCES[_resourceId].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
+        currCraftReceipeDiv.querySelector("img").src = "images/resources/" + (_unlocked ? RESOURCES[_resourceId].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
         currCraftReceipeDiv.querySelector("img").alt = _unlocked ? RESOURCES[_resourceId].DISPLAY_NAME + " Icon" : "Unknown Resource Icon";
 
         // Obtain the divs to display the crafting requirements
@@ -287,9 +281,102 @@ export class View {
         }
     }
 
-    closeLevelUpModal() {
-        // Get the Bootstrap modal element and hide it
-        bootstrap.Modal.getInstance(this.#resourceCheckModal).hide();
+    /**
+     * Updates the Familiar's display in the Familiars' Menu
+     * @param {String} _familiarId 
+     * @param {Number} _familiarLevel The level of the Familiar
+     * @param {Number} _familiarStage The stage of the Familiar
+     * @param {String} _imageName The naming convention of the Familiar's image's file name
+     * @param {String} _imageAlt The alternative text to be shown for the Familiar's image
+     * @param {Array} nextStageReqs An array of objects holding the requirements to unlock/evolve the Familiar
+     */
+    updateFamiliarDisplay(_familiarId, _familiarLevel, _familiarStage, _imageName, _imageAlt, nextStageReqs) {
+        // Grab a reference to all the visual parts of the Familiar that will be updated
+        let familiarDiv = this.#familiarsDivs[_familiarId];
+        let familiarName = familiarDiv.querySelector("h2[name='familiar-name']");
+        let familiarLevel = familiarDiv.querySelector("[name='familiar-level']");
+        let familiarStage = familiarDiv.querySelector("[name='familiar-stage']");
+        let familiarImage = familiarDiv.querySelector("img");
+        let unlockEvolveButton = familiarDiv.querySelector("button[name='evolve-button']");
+        let levelUpButton = familiarDiv.querySelector("button[name='feed-button']");
+
+        // If the Familiar's Stage is bigger than 0, then it was unlocked; show all its information
+        if (_familiarStage > 0) {
+            familiarName.textContent = FAMILIARS[_familiarId].DISPLAY_NAME;
+            familiarLevel.textContent = _familiarLevel;
+            familiarStage.textContent = _familiarStage;
+            familiarImage.src = "images/familiars/" + _imageName;
+            familiarImage.alt = _imageAlt;
+            familiarLevel.removeAttribute("hidden");
+            familiarStage.removeAttribute("hidden");
+        // This Familiar hasn't bee unlocked yet, hide all the information
+        } else {
+            familiarName.textContent = "???";
+            familiarLevel.textContent = 0;
+            familiarStage.textContent = 0;
+            familiarImage.src = "images/familiars/UnknownFamiliar.png";
+            familiarImage.alt = "Unknown Familiar Icon";
+            familiarLevel.setAttribute("hidden", "");
+            familiarStage.setAttribute("hidden", "");
+        }
+
+        // TODO: Add display for the experience
+
+        // Hide the Evolve button if the Familiar is already at the maximum Stage
+        if (_familiarStage >= FAMILIAR_STAGES[_familiarId].length) {
+            unlockEvolveButton.setAttribute("hidden", "");
+        } else {
+            unlockEvolveButton.textContent = _familiarStage < 1 ? "Unlock" : "Evolve";
+            unlockEvolveButton.removeAttribute("hidden");
+        }
+
+        // Hide the Feed button if the Familiar hasn't been unlocked or it's already at the maximum Level
+        if (_familiarStage < 1 || _familiarLevel >= FAMILIARS_LEVELS[_familiarId].length) {
+            levelUpButton.setAttribute("hidden", "");
+        } else {
+            levelUpButton.textContent = "Feed";
+            levelUpButton.removeAttribute("hidden");
+        }
+
+        // Update the displays for the Unlock/Evolution, if they exist
+        if (nextStageReqs) {
+            let reqsFulfilled = true;
+            let reqsDisplayDivs = familiarDiv.querySelectorAll(".generic-requirement-div");
+            let lastIndex;
+
+            Array.from(Object.values(nextStageReqs)).forEach((req, index) => {
+                // Keep track of the last requirement display used
+                lastIndex = index;
+                // Grab the next display
+                let currReqDiv = reqsDisplayDivs[index];
+
+                // If the requirement asks for a Familiar at a specific stage, only show its name if it's been unlocked
+                currReqDiv.querySelector(".requirement-name").textContent = (req.TYPE === ID_STRINGS.TARGET_FAMILIAR_STAGE && req.CURRENT_AMOUNT === 0 ? "??? Stage " : req.DISPLAY_NAME);
+                currReqDiv.querySelector(".current-amount").textContent = req.CURRENT_AMOUNT;
+                currReqDiv.querySelector(".requirement-threshold").textContent = req.AMOUNT;
+                
+                // Show whether the requirement has been fulfilled to the player
+                currReqDiv.style.color = req.FULFILLED === true ? "green" : "red";
+                currReqDiv.querySelector(".fulfilled-icon").textContent = req.FULFILLED === true ? "✅" : "❌";
+
+                reqsFulfilled &= req.FULFILLED;
+
+                // Show the requirement display
+                currReqDiv.style.display = "block";
+            });
+
+            // Hide any leftover requirement displays
+            while (++lastIndex < reqsDisplayDivs.length) {
+                reqsDisplayDivs[lastIndex].style.display = "none";
+            }
+
+            // Enable or disable the Unlock/Evolve button based on whether all requirements were fulfilled
+            if (reqsFulfilled) {
+                unlockEvolveButton.removeAttribute("disabled");
+            } else {
+                unlockEvolveButton.setAttribute("disabled", "");
+            }
+        }
     }
 
     /**
@@ -304,7 +391,7 @@ export class View {
         // TODO: Change the name of the Rift and activate the button (Only applies to Tier 1 Resources)
         if (RESOURCES[_resourceId].TIER === 1) {
             // Update the resource display at the top
-            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").src = "images/" + _resourceImage;
+            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").src = "images/resources/" + _resourceImage;
             this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").alt = _resourceImageAlt;
 
             // Unlock the rift information
@@ -312,6 +399,63 @@ export class View {
             // Activate the button to level up the Rift
             this.#riftDisplays[_resourceId].querySelector("button[name='level-up-button']").removeAttribute("disabled");
         }
+    }
+
+    /**
+     * Updates the display of the Rift's level up modal
+     * @param {String} riftResource ID of the Rift's Resource
+     * @param {Number} currLevel The Rift's current level
+     * @param {Array} levelRequirements List of objects with the requirements to level up the Rift
+     */
+    updateLevelUpRiftModal(riftResource, currLevel, levelRequirements) {
+        // If the level up requirements are null, don't open the menu and disable the Rift's Level Up button
+        if (levelRequirements === null) {
+            // Hide the button
+            this.#riftDisplays[riftResource].querySelector("button[name='level-up-button']").setAttribute("disabled", "");
+            return;
+        }
+
+        this.#riftDisplays[riftResource].querySelector("button[name='level-up-button']").removeAttribute("disabled");
+
+        // Update the modal with the appropriate information
+        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, ELEMENTS[RESOURCES[riftResource].ELEMENT].DISPLAY_NAME + " Rift - Level " + currLevel, "Level Up");
+    }
+
+    openLevelUpRiftModal() {
+        this.#openResourceCheckModal();
+    }
+
+    /**
+     * Updates the display of the Rift's level up modal
+     * @param {String} _familiarId ID of the Rift's Resource
+     * @param {Number} _currStage The Rift's current level
+     * @param {Array} levelRequirements List of objects with the requirements to level up the Rift
+     */
+    updateFamiliarStageUpgradeModal(_familiarId, _currStage, levelRequirements) {
+        // If the level up requirements are null, don't open the menu and disable the Familiar Unlock/Evolve button
+        if (levelRequirements === null) {
+            // Hide the button
+            this.#familiarsDivs[_familiarId].querySelector("button[name='evolve-button']").setAttribute("disabled", "");
+            return;
+        }
+
+        this.#familiarsDivs[_familiarId].querySelector("button[name='evolve-button']").removeAttribute("disabled");
+
+        // Update the modal with the appropriate information
+        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, FAMILIARS[_familiarId].DISPLAY_NAME + (_currStage === 0 ? " - Egg" :  " - Stage ") + _currStage, _currStage === 0 ? "Unlock" : "Evolve");
+    }
+
+    openFamiliarStageUpgradeModal() {
+        this.#openResourceCheckModal();
+    }
+
+    closeFamiliarStageUpgradeModal() {
+        this.closeResourceCheckModal();
+    }
+
+    closeResourceCheckModal() {
+        // Get the Bootstrap modal element and hide it
+        this.#resourceCheckModalInstance.hide();
     }
 
     /**
@@ -345,6 +489,10 @@ export class View {
     ////////////////////////////////////
     // HELPER FUNCTIONS
     ////////////////////////////////////
+    #openResourceCheckModal() {
+        this.#resourceCheckModalInstance.show();
+    }
+
     /**
      * Fills out the modal information with the resources and amounts required to level up
      * @param {Array} levelRequirements The resources and amounts required to level up the desired thing
@@ -390,7 +538,7 @@ export class View {
             currReqDiv.querySelector(".resource-amount").textContent = resourceUnlocked ? req.CURRENT_AMOUNT : "???";
             
             // Update the Resource's image (This takes care of resources unlocking automatically, although it may happen more than necessary)
-            currReqDiv.querySelector("img").src = "images/" + (resourceUnlocked ? RESOURCES[req.RESOURCE].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
+            currReqDiv.querySelector("img").src = "images/resources/" + (resourceUnlocked ? RESOURCES[req.RESOURCE].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
             currReqDiv.querySelector("img").alt = resourceUnlocked ? RESOURCES[req.RESOURCE].DISPLAY_NAME + " Icon" : "Unknown Resource Icon";
             
             // Update the resource's required amount

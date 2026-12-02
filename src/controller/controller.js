@@ -1,16 +1,18 @@
-import { MENUS, RESOURCES, MAX_NUM_ITEM_REQS, CRAFTS } from "../model/data/constants.js";
+import { MENUS, RESOURCES, MAX_NUM_ITEM_REQS, CRAFTS, FAMILIARS, ID_STRINGS } from "../model/data/constants.js";
 import { PlayerManager } from "../model/managers/player_manager.js";
 import { View } from "../view/view.js";
 import { RiftsManager } from "../model/managers/rifts_manager.js";
 import { SaveManager } from "../model/managers/save_manajer.js";
+import { FamiliarsManager } from "../model/managers/familiars_manager.js";
 
 export class Controller {
     #view;
 
     //#region Managers
+    #saveManager;
     #playerManager;
     #riftsManager;
-    #saveManager;
+    #familiarsManager;
     //#endregion
 
     //#region Generic elements
@@ -20,11 +22,13 @@ export class Controller {
     //#region Template Elements
     // Template that holds the default display when showing a resource requirement (for Rift level up, player level up, etc.)
     #resourceRequirementTemplate;
+    #genericRequirementTemplate;
     #elementStorageTemplate;
     #resourceStorageTemplate;
     #resourceDisplayTemplate;
     #resourceGenerationTemplate;
     #resourceCraftTemplate;
+    #familiarTemplate;
     //#endregion
 
     // Data Variables
@@ -40,6 +44,7 @@ export class Controller {
         this.#saveManager = new SaveManager();
         this.#playerManager = new PlayerManager(this.#saveManager.getSavedPlayerLevel());
         this.#riftsManager = new RiftsManager();
+        this.#familiarsManager = new FamiliarsManager();
 
         // Loop each Resource to update Rift Levels and Resource amounts with their saved values, if they exist
         Array.from(Object.values(RESOURCES)).forEach(resource => {
@@ -60,6 +65,7 @@ export class Controller {
         this.#resourcesCheckModal = document.getElementById("resources-check-modal");
 
         this.#resourceRequirementTemplate = document.getElementById("resource-requirement-template");
+        this.#genericRequirementTemplate = document.getElementById("generic-requirement-template");
         this.#elementStorageTemplate = document.getElementById("element-storage-template");
         this.#resourceStorageTemplate = document.getElementById("resource-storage-template");
 
@@ -74,15 +80,19 @@ export class Controller {
 
         this.#resourceCraftTemplate = document.getElementById("resource-craft-template");
 
+        this.#familiarTemplate = document.getElementById("familiar-template");
+
         this.#initializeResourceCheckModal();
         this.#initializePlayerMenu();
         this.#initializeRiftsMenu();
         this.#initializeCraftingMenu();
+        this.#initializeFamiliarsMenu();
 
         // Create the View
         this.#view = new View();
 
         this.#updateCraftingMenu();
+        this.#updateFamiliarsMenu();
 
         // Loop through every resource
         Array.from(Object.values(RESOURCES)).forEach(resource => {
@@ -119,8 +129,13 @@ export class Controller {
         this.#currentMenu = newMenu;
 
         // Handle all menu updates before "loading" a menu
-        if (this.#currentMenu === MENUS.CRAFT) {
-            this.#updateCraftingMenu();
+        switch (this.#currentMenu) {
+            case MENUS.CRAFT:
+                this.#updateCraftingMenu();
+                break;
+            case MENUS.FAMILIARS:
+                this.#updateFamiliarsMenu();
+                break;
         }
 
         // Open the new menu
@@ -130,9 +145,11 @@ export class Controller {
     /**
      * Updates the level up Player Modal
      */
-    updateLevelUpPlayerModal = () => {
+    openPlayerLevelUpModal = () => {
         // Update the storage and level up values on the Player menu
         this.#view.updateLevelUpPlayerModal(this.#playerManager.getLevel(), this.#playerManager.getNextLevelReqInfo());
+
+        this.#view.openPlayerLevelUpModal();
     }
 
     /**
@@ -172,6 +189,8 @@ export class Controller {
         this.#currentRiftSelected = event.currentTarget.resourceClicked;
 
         this.#updateLevelUpRiftModal();
+
+        this.#view.openLevelUpRiftModal();
     }
 
     /**
@@ -238,6 +257,42 @@ export class Controller {
 
         // Update the saved data with the new resource amount
         this.#saveManager.saveResourceAmount(resourceCrafted, this.#playerManager.getResourceAmount(resourceCrafted));
+    }
+
+    /**
+     * Checks that all requirements are fulfilled, updates the Familiar Stage Upgrade Modal, and opens it afterwards
+     * @param {Event} event document Event to obtain the selected Familiar's Id
+     * @returns 
+     */
+    openFamiliarStageUpgradeModal = event => {
+        let selectedFamiliar = event.currentTarget.familiarClicked;
+
+        // We obtain the cost to Unlock or Evolve the selected Familiar
+        let nextStageRequirements = this.#familiarsManager.getNextStageCost(selectedFamiliar);
+
+        // There either was an error, or the Familiar is fully evolved
+        if (nextStageRequirements === null) {
+            // Close the modal if it's open
+            this.#view.closeFamiliarStageUpgradeModal();
+            // Ignore the rest of the code
+            return;
+        }
+
+        // Loop through all the required Resources
+        nextStageRequirements.forEach(req => {
+            let currAmount = this.#playerManager.getResourceAmount(req.RESOURCE);
+            // Save the player's current amount for this Resource
+            req.CURRENT_AMOUNT = currAmount;
+            // Also save whether the requirement for this resource is fulfilled
+            req.FULFILLED = currAmount >= req.AMOUNT;
+            req.UNLOCKED = this.#playerManager.isResourceUnlocked(req.RESOURCE);
+        });
+
+        // Update the values of the Modal before showing it to the player
+        this.#view.updateFamiliarStageUpgradeModal(selectedFamiliar, this.#familiarsManager.getFamiliarStage(selectedFamiliar), nextStageRequirements);
+
+        // Show the modal to the player
+        this.#view.openFamiliarStageUpgradeModal();
     }
 
     /**
@@ -476,7 +531,7 @@ export class Controller {
 
                 // Set up the tier 1 resources
                 // NOTE: Setting these here because it's only done once, but ideally view.js should do it?
-                newResource.querySelector("img").src += resource.DISPLAY_NAME + " Icon.png";
+                newResource.querySelector("img").src = "images/resources/" + resource.DISPLAY_NAME + " Icon.png";
                 newResource.querySelector("img").alt = resource.DISPLAY_NAME + " Icon";
 
                 // Add the element ID to the elements' data attribute
@@ -542,6 +597,77 @@ export class Controller {
         });
     }
 
+    #initializeFamiliarsMenu = () => {
+        // Grab the div where the Familiars will be added
+        let familiarsListDiv = document.getElementById("familiars-list-div");
+
+        Array.from(Object.values(FAMILIARS)).forEach(familiar => {
+            // Clone a new Familiar template
+            let currFamiliar = this.#familiarTemplate.content.cloneNode(true);
+            // Obtain the div where to add the Resource requirements for this Familiar
+            let currFamiliarReqsDiv = currFamiliar.querySelector(".stage-requirements-div");
+
+            // Set the Familiar's ID so the View can access it
+            currFamiliar.querySelector(".familiar-div").dataset.familiar = familiar.ID;
+
+            let currFamiliarReqDisplay;
+            for (let i = 0; i < MAX_NUM_ITEM_REQS; i++) {
+                // Clone a new requirement display
+                currFamiliarReqDisplay = this.#genericRequirementTemplate.content.cloneNode(true);
+
+                // Add it to the Familiar's requirements div
+                currFamiliarReqsDiv.appendChild(currFamiliarReqDisplay);
+            }
+
+            // Add the new Familiar created to the Familiars' div
+            familiarsListDiv.appendChild(currFamiliar);
+        });
+    }
+
+    #updateFamiliarsMenu = () => {
+        let nextStageReqs;
+
+        Array.from(Object.values(FAMILIARS)).forEach(familiar => {
+            // Obtain the requirements the Player needs to fulfill before they can attempt to Unlock or Evolve the Familiar
+            nextStageReqs = this.#familiarsManager.getNextStageRequirements(familiar.ID);
+
+            // If the requirements were null, there either was an error or the Familiar is already fully evolved
+            if (!nextStageReqs) {
+                return;
+            }
+
+            // Loop through every requirement
+            Array.from(Object.values(nextStageReqs)).forEach(req => {
+                switch (req.TYPE) {
+                    case ID_STRINGS.PLAYER_LEVEL:
+                        // For the Player Level requirement, store the current Player's level
+                        req.CURRENT_AMOUNT = this.#playerManager.getLevel();
+                        break;
+                    case ID_STRINGS.RIFT_LEVEL:
+                        // For the Rift Level requirement, store the level of the Rift that aligns with the Familiar's Element
+                        req.CURRENT_AMOUNT = this.#riftsManager.getRiftLevel(this.#playerManager.getResourceFromElement(familiar.ELEMENT));
+                        break;
+                    case ID_STRINGS.FAMILIAR_LEVEL:
+                        // For the Familiar level requirement, store the Familiar's level
+                        req.CURRENT_AMOUNT = this.#familiarsManager.getFamiliarLevel(familiar.ID);
+                        break;
+                    case ID_STRINGS.TARGET_FAMILIAR_STAGE:
+                        // For the Familiar stage requirement, store the target Familiar's stage
+                        req.CURRENT_AMOUNT = this.#familiarsManager.getFamiliarStage(req.TARGET_FAMILIAR);
+                        break;
+                    default:
+                        break;
+                }
+
+                // Store whether this requirement was fulfilled
+                req.FULFILLED = req.CURRENT_AMOUNT >= req.AMOUNT;
+            });
+
+            // Update the display information for this specific Familiar
+            this.#view.updateFamiliarDisplay(familiar.ID, this.#familiarsManager.getFamiliarLevel(familiar.ID), this.#familiarsManager.getFamiliarStage(familiar.ID), "", "TestFamiliar", nextStageReqs);
+        });
+    }
+
     /**
      * Updates the modal to display the requirements to level up the selected Rift
      */
@@ -551,7 +677,7 @@ export class Controller {
         // There either was an error, or the Rift is max Level
         if (nextLevelRequirements === null) {
             // Close the modal if it's open
-            this.#view.closeLevelUpModal();
+            this.#view.closeResourceCheckModal();
             // Ignore the rest of the code
             return;
         }
@@ -654,7 +780,7 @@ export class Controller {
         // Either there was an error, or the Rift is max Level
         if (nextLevelRequirements === undefined) {
             // Close the modal
-            this.#view.closeLevelUpModal();
+            this.#view.closeResourceCheckModal();
             // Ignore the rest of the code
             return;
         }
@@ -671,7 +797,7 @@ export class Controller {
         // The player doesn't have enough resources to level up the Rift
         if (!requirementFulfilled) {
             // Close the modal
-            this.#view.closeLevelUpModal();
+            this.#view.closeResourceCheckModal();
             // Don't level up the Rift (since the data was tampered with)
             return;
         }

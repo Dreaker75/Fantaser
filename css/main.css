@@ -16,11 +16,7 @@ button {
     text-align: right;
 }
 
-.resource-generation {
-    background-color: darkgray;
-    border: 1px solid black;
-}
-
+/* NAV BAR */
 .resource-display {
     box-sizing: border-box;
     background-color: lightgray;
@@ -38,6 +34,23 @@ button {
     width: 25px;
 }
 
+/* SAVE ELEMENTS */
+#information-modal p.modal-main-text {
+    font-size: large;
+}
+
+/* Don't show the file upload input to the user, it looks better when using the Import button */
+#file-upload-input {
+    display: none;
+}
+
+/* RIFTS MENU */
+.resource-generation {
+    background-color: darkgray;
+    border: 1px solid black;
+}
+
+/* PLAYER MENU */
 #player-menu {
     display: none;
     background-color: lightcoral;
@@ -69,6 +82,7 @@ button {
     border: 1px solid black;
 }
 
+/* CRAFT MENU */
 #craft-menu {
     display: none;
     background-color: blanchedalmond;
@@ -83,11 +97,13 @@ button {
     border: 1px black solid;
 }
 
-#information-modal p.modal-main-text {
-    font-size: large;
+/* FAMILIARS MENU */
+#familiars-menu {
+    display: none;
+    background-color: wheat;
 }
 
-/* Don't show the file upload input to the user, it looks better when using the Import button */
-#file-upload-input {
-    display: none;
+.familiar-div {
+    border: 2px solid black;
+    background-color: antiquewhite;
 }
