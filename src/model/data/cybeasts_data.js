@@ -1,11 +1,11 @@
 import { replaceElementTemplates } from "../helpers/helpers.js";
-import { ELEMENTS, FAMILIAR_STAGES, FAMILIARS, ID_STRINGS, RESOURCES, TEMPLATE_STRINGS } from "./constants.js";
+import { ELEMENTS, CYBEAST_STAGES, CYBEASTS, ID_STRINGS, RESOURCES, TEMPLATE_STRINGS } from "./constants.js";
 
-export class FamiliarsData {
+export class CybeastsData {
     #stageCost = {};
 
     constructor() {
-        this.#stageCost[FAMILIARS.RAINBOW_DRAGON.ID] = [
+        this.#stageCost[CYBEASTS.RAINBOW_DRAGON.ID] = [
             // Stage 1 (Unlock)
             [
                 { RESOURCE: RESOURCES.MEGA_ENERGY.ID, AMOUNT: 1 },
@@ -98,19 +98,19 @@ export class FamiliarsData {
     }
 
     /**
-     * Get the requirements to reach the Familiar's next Stage
-     * @param {String} _familiarId The ID of the Familiar requested
-     * @param {Number} _stage The Familiar's Stage to check the requirements of
+     * Get the requirements to reach the Cybeast's next Stage
+     * @param {String} _cybeastId The ID of the Cybeast requested
+     * @param {Number} _stage The Cybeast's Stage to check the requirements of
      * @returns null if _stage isn't a valid number or is already max, an Array of requirement objects for the current Stage otherwise
      */
-    getStageRequirements = (_familiarId, _stage) => {
+    getStageRequirements = (_cybeastId, _stage) => {
         // Stage is not a valid number or is already at max
-        if (_stage < 0 || _stage >= FAMILIAR_STAGES[_familiarId].length) {
+        if (_stage < 0 || _stage >= CYBEAST_STAGES[_cybeastId].length) {
             return null;
         }
 
         // Grab the base requirements for next Stage
-        let stageBaseReqs = FAMILIAR_STAGES[_familiarId][_stage];
+        let stageBaseReqs = CYBEAST_STAGES[_cybeastId][_stage];
         let normalizedStageReqs = {};
 
         // Handle each type of requirement accordingly
@@ -136,14 +136,14 @@ export class FamiliarsData {
             normalizedStageReqs[currReqType] = {
                 TYPE: currReqType,
                 AMOUNT: stageBaseReqs[currReqType],
-                DISPLAY_NAME: ELEMENTS[FAMILIARS[_familiarId].ELEMENT].DISPLAY_NAME + " Rift Level",
+                DISPLAY_NAME: ELEMENTS[CYBEASTS[_cybeastId].ELEMENT].DISPLAY_NAME + " Rift Level",
             };
         }
         ////////////////////////////////////////////
 
         ////////////////////////////////////////////
-        // FAMILIAR_LEVEL requirement
-        currReqType = ID_STRINGS.FAMILIAR_LEVEL;
+        // CYBEAST_LEVEL requirement
+        currReqType = ID_STRINGS.CYBEAST_LEVEL;
 
         if (stageBaseReqs[currReqType]) {
             normalizedStageReqs[currReqType] = {
@@ -155,19 +155,19 @@ export class FamiliarsData {
         ////////////////////////////////////////////
 
         ////////////////////////////////////////////
-        // ELEMENTAL_FAMILIARS_STAGE requirement
-        currReqType = ID_STRINGS.ELEMENTAL_FAMILIARS_STAGE;
+        // ELEMENTAL_CYBEASTS_STAGE requirement
+        currReqType = ID_STRINGS.ELEMENTAL_CYBEASTS_STAGE;
 
         if (stageBaseReqs[currReqType]) {
-            // Loop through all the Familiars
-            Array.from(Object.values(FAMILIARS)).forEach(familiar => {
-                // If the current Familiar is Rainbow Element, ignore it
-                if (familiar.ELEMENT !== ELEMENTS.RAINBOW.ID) {
-                    normalizedStageReqs[familiar.ID] = 
+            // Loop through all the Cybeasts
+            Array.from(Object.values(CYBEASTS)).forEach(cybeast => {
+                // If the current Cybeast is Rainbow Element, ignore it
+                if (cybeast.ELEMENT !== ELEMENTS.RAINBOW.ID) {
+                    normalizedStageReqs[cybeast.ID] = 
                     {
-                        TYPE: ID_STRINGS.TARGET_FAMILIAR_STAGE,
-                        TARGET_FAMILIAR: familiar.ID,
-                        DISPLAY_NAME: familiar.DISPLAY_NAME + " Stage",
+                        TYPE: ID_STRINGS.TARGET_CYBEAST_STAGE,
+                        TARGET_CYBEAST: cybeast.ID,
+                        DISPLAY_NAME: cybeast.DISPLAY_NAME + " Stage",
                         AMOUNT: stageBaseReqs[currReqType],
                     };
                 }
@@ -179,26 +179,26 @@ export class FamiliarsData {
     }
 
     /**
-     * Function to obtain the unlock or evolution requirements to reach the Familiar's next Stage
-     * @param {string} _familiarId The ID of the Familiar
-     * @param {Number} _stage The current stage of the Familiar
-     * @returns The requirements to unlock or evolve the Familiar
+     * Function to obtain the unlock or evolution requirements to reach the Cybeast's next Stage
+     * @param {string} _cybeastId The ID of the Cybeast
+     * @param {Number} _stage The current stage of the Cybeast
+     * @returns The requirements to unlock or evolve the Cybeast
      */
-    getStageUpgradeCosts = (_familiarId, _stage) => {
+    getStageUpgradeCosts = (_cybeastId, _stage) => {
         // The stage cannot be less than 0 (Stage 0 means it hasn't been unlocked yet)
         if (_stage < 0) {
             return null;
         }
 
         // We check the Rainbow Dragon first, since it's easier to handle
-        if (FAMILIARS.RAINBOW_DRAGON.ID === _familiarId) {
+        if (CYBEASTS.RAINBOW_DRAGON.ID === _cybeastId) {
             // The stage cannot be higher than the amount of elements in the stage costs array
-            if (this.#stageCost[_familiarId].length < _stage) {
+            if (this.#stageCost[_cybeastId].length < _stage) {
                 return null;
             }
 
             // Return the cost
-            return this.#stageCost[_familiarId][_stage - 1];
+            return this.#stageCost[_cybeastId][_stage - 1];
         }
 
         // The stage cannot be higher than the amount of elements in the stage costs array
@@ -206,6 +206,6 @@ export class FamiliarsData {
             return null;
         }
 
-        return replaceElementTemplates(FAMILIARS[_familiarId].ELEMENT, this.#stageCost[ID_STRINGS.ELEMENTAL][_stage]);
+        return replaceElementTemplates(CYBEASTS[_cybeastId].ELEMENT, this.#stageCost[ID_STRINGS.ELEMENTAL][_stage]);
     }
 }

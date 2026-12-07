@@ -1,11 +1,11 @@
-import { ELEMENTS, MENUS, RESOURCES, FAMILIARS, FAMILIAR_STAGES, FAMILIARS_LEVELS, ID_STRINGS } from "../model/data/constants.js";
+import { ELEMENTS, MENUS, RESOURCES, CYBEASTS, CYBEAST_STAGES, CYBEASTS_LEVELS, ID_STRINGS } from "../model/data/constants.js";
 
 export class View {
     // Collection of elements that display the current amount of each resource
     #tier1ResourceDisplays = {};
     #riftDisplays = {};
     #craftingReceipesDivs = {};
-    #familiarsDivs = {};
+    #cybeastsDivs = {};
 
     // Menu elements
     #mainMenusDivs = {};
@@ -37,7 +37,7 @@ export class View {
         this.#mainMenusDivs[MENUS.RIFTS] = document.getElementById("rifts-menu");
         this.#mainMenusDivs[MENUS.PLAYER] = document.getElementById("player-menu");
         this.#mainMenusDivs[MENUS.CRAFT] = document.getElementById("craft-menu");
-        this.#mainMenusDivs[MENUS.FAMILIARS] = document.getElementById("familiars-menu");
+        this.#mainMenusDivs[MENUS.CYBEASTS] = document.getElementById("cybeasts-menu");
 
         this.#informationModal = document.getElementById("information-modal");
         this.#informationModalTitle = this.#informationModal.querySelector(".modal-title");
@@ -91,12 +91,12 @@ export class View {
             this.#craftingReceipesDivs[resourceId] = craftingReceipe;
         });
 
-        // Obtain all Familiars' displays
-        Array.from(document.querySelectorAll(".familiar-div")).forEach(familiarDiv => {
-            // Grab the Familiar's ID from the element's data
-            let familiarId = familiarDiv.dataset.familiar;
+        // Obtain all Cybeasts' displays
+        Array.from(document.querySelectorAll(".cybeast-div")).forEach(cybeastDiv => {
+            // Grab the Cybeast's ID from the element's data
+            let cybeastId = cybeastDiv.dataset.cybeast;
             // Store the div for future access
-            this.#familiarsDivs[familiarId] = familiarDiv;
+            this.#cybeastsDivs[cybeastId] = cybeastDiv;
         });
     }
 
@@ -282,56 +282,56 @@ export class View {
     }
 
     /**
-     * Updates the Familiar's display in the Familiars' Menu
-     * @param {String} _familiarId 
-     * @param {Number} _familiarLevel The level of the Familiar
-     * @param {Number} _familiarStage The stage of the Familiar
-     * @param {String} _imageName The naming convention of the Familiar's image's file name
-     * @param {String} _imageAlt The alternative text to be shown for the Familiar's image
-     * @param {Array} nextStageReqs An array of objects holding the requirements to unlock/evolve the Familiar
+     * Updates the Cybeast's display in the Cybeasts' Menu
+     * @param {String} _cybeastId 
+     * @param {Number} _cybeastLevel The level of the Cybeast
+     * @param {Number} _cybeastStage The stage of the Cybeast
+     * @param {String} _imageName The naming convention of the Cybeast's image's file name
+     * @param {String} _imageAlt The alternative text to be shown for the Cybeast's image
+     * @param {Array} nextStageReqs An array of objects holding the requirements to unlock/evolve the Cybeast
      */
-    updateFamiliarDisplay(_familiarId, _familiarLevel, _familiarStage, _imageName, _imageAlt, nextStageReqs) {
-        // Grab a reference to all the visual parts of the Familiar that will be updated
-        let familiarDiv = this.#familiarsDivs[_familiarId];
-        let familiarName = familiarDiv.querySelector("h2[name='familiar-name']");
-        let familiarLevel = familiarDiv.querySelector("[name='familiar-level']");
-        let familiarStage = familiarDiv.querySelector("[name='familiar-stage']");
-        let familiarImage = familiarDiv.querySelector("img");
-        let unlockEvolveButton = familiarDiv.querySelector("button[name='evolve-button']");
-        let levelUpButton = familiarDiv.querySelector("button[name='feed-button']");
+    updateCybeastDisplay(_cybeastId, _cybeastLevel, _cybeastStage, _imageName, _imageAlt, nextStageReqs) {
+        // Grab a reference to all the visual parts of the Cybeast that will be updated
+        let cybeastDiv = this.#cybeastsDivs[_cybeastId];
+        let cybeastName = cybeastDiv.querySelector("h2[name='cybeast-name']");
+        let cybeastLevel = cybeastDiv.querySelector("[name='cybeast-level']");
+        let cybeastStage = cybeastDiv.querySelector("[name='cybeast-stage']");
+        let cybeastImage = cybeastDiv.querySelector("img");
+        let unlockEvolveButton = cybeastDiv.querySelector("button[name='evolve-button']");
+        let levelUpButton = cybeastDiv.querySelector("button[name='feed-button']");
 
-        // If the Familiar's Stage is bigger than 0, then it was unlocked; show all its information
-        if (_familiarStage > 0) {
-            familiarName.textContent = FAMILIARS[_familiarId].DISPLAY_NAME;
-            familiarLevel.textContent = _familiarLevel;
-            familiarStage.textContent = _familiarStage;
-            familiarImage.src = "images/familiars/" + _imageName;
-            familiarImage.alt = _imageAlt;
-            familiarLevel.removeAttribute("hidden");
-            familiarStage.removeAttribute("hidden");
-        // This Familiar hasn't bee unlocked yet, hide all the information
+        // If the Cybeast's Stage is bigger than 0, then it was unlocked; show all its information
+        if (_cybeastStage > 0) {
+            cybeastName.textContent = CYBEASTS[_cybeastId].DISPLAY_NAME;
+            cybeastLevel.textContent = "Level " + _cybeastLevel;
+            cybeastStage.textContent = "Stage " + _cybeastStage;
+            cybeastImage.src = "images/cybeasts/" + _imageName + ".png";
+            cybeastImage.alt = _imageAlt;
+            cybeastLevel.removeAttribute("hidden");
+            cybeastStage.removeAttribute("hidden");
+        // This Cybeast hasn't bee unlocked yet, hide all the information
         } else {
-            familiarName.textContent = "???";
-            familiarLevel.textContent = 0;
-            familiarStage.textContent = 0;
-            familiarImage.src = "images/familiars/UnknownFamiliar.png";
-            familiarImage.alt = "Unknown Familiar Icon";
-            familiarLevel.setAttribute("hidden", "");
-            familiarStage.setAttribute("hidden", "");
+            cybeastName.textContent = "???";
+            cybeastLevel.textContent = "";
+            cybeastStage.textContent = "";
+            cybeastImage.src = "images/cybeasts/UnknownCybeast.png";
+            cybeastImage.alt = "Unknown Cybeast Icon";
+            cybeastLevel.setAttribute("hidden", "");
+            cybeastStage.setAttribute("hidden", "");
         }
 
         // TODO: Add display for the experience
 
-        // Hide the Evolve button if the Familiar is already at the maximum Stage
-        if (_familiarStage >= FAMILIAR_STAGES[_familiarId].length) {
+        // Hide the Evolve button if the Cybeast is already at the maximum Stage
+        if (_cybeastStage >= CYBEAST_STAGES[_cybeastId].length) {
             unlockEvolveButton.setAttribute("hidden", "");
         } else {
-            unlockEvolveButton.textContent = _familiarStage < 1 ? "Unlock" : "Evolve";
+            unlockEvolveButton.textContent = _cybeastStage < 1 ? "Unlock" : "Evolve";
             unlockEvolveButton.removeAttribute("hidden");
         }
 
-        // Hide the Feed button if the Familiar hasn't been unlocked or it's already at the maximum Level
-        if (_familiarStage < 1 || _familiarLevel >= FAMILIARS_LEVELS[_familiarId].length) {
+        // Hide the Feed button if the Cybeast hasn't been unlocked or it's already at the maximum Level
+        if (_cybeastStage < 1 || _cybeastLevel >= CYBEASTS_LEVELS[_cybeastId].length) {
             levelUpButton.setAttribute("hidden", "");
         } else {
             levelUpButton.textContent = "Feed";
@@ -341,7 +341,7 @@ export class View {
         // Update the displays for the Unlock/Evolution, if they exist
         if (nextStageReqs) {
             let reqsFulfilled = true;
-            let reqsDisplayDivs = familiarDiv.querySelectorAll(".generic-requirement-div");
+            let reqsDisplayDivs = cybeastDiv.querySelectorAll(".generic-requirement-div");
             let lastIndex;
 
             Array.from(Object.values(nextStageReqs)).forEach((req, index) => {
@@ -350,8 +350,8 @@ export class View {
                 // Grab the next display
                 let currReqDiv = reqsDisplayDivs[index];
 
-                // If the requirement asks for a Familiar at a specific stage, only show its name if it's been unlocked
-                currReqDiv.querySelector(".requirement-name").textContent = (req.TYPE === ID_STRINGS.TARGET_FAMILIAR_STAGE && req.CURRENT_AMOUNT === 0 ? "??? Stage " : req.DISPLAY_NAME);
+                // If the requirement asks for a Cybeast at a specific stage, only show its name if it's been unlocked
+                currReqDiv.querySelector(".requirement-name").textContent = (req.TYPE === ID_STRINGS.TARGET_CYBEAST_STAGE && req.CURRENT_AMOUNT === 0 ? "??? Stage " : req.DISPLAY_NAME);
                 currReqDiv.querySelector(".current-amount").textContent = req.CURRENT_AMOUNT;
                 currReqDiv.querySelector(".requirement-threshold").textContent = req.AMOUNT;
                 
@@ -427,29 +427,29 @@ export class View {
 
     /**
      * Updates the display of the Rift's level up modal
-     * @param {String} _familiarId ID of the Rift's Resource
-     * @param {Number} _currStage The Rift's current level
+     * @param {String} _cybeastId ID of the Cybeast
+     * @param {Number} _currStage The Cybeast's current stage
      * @param {Array} levelRequirements List of objects with the requirements to level up the Rift
      */
-    updateFamiliarStageUpgradeModal(_familiarId, _currStage, levelRequirements) {
-        // If the level up requirements are null, don't open the menu and disable the Familiar Unlock/Evolve button
+    updateCybeastStageUpgradeModal(_cybeastId, _currStage, levelRequirements) {
+        // If the level up requirements are null, don't open the menu and disable the Cybeast Unlock/Evolve button
         if (levelRequirements === null) {
             // Hide the button
-            this.#familiarsDivs[_familiarId].querySelector("button[name='evolve-button']").setAttribute("disabled", "");
+            this.#cybeastsDivs[_cybeastId].querySelector("button[name='evolve-button']").setAttribute("disabled", "");
             return;
         }
 
-        this.#familiarsDivs[_familiarId].querySelector("button[name='evolve-button']").removeAttribute("disabled");
+        this.#cybeastsDivs[_cybeastId].querySelector("button[name='evolve-button']").removeAttribute("disabled");
 
         // Update the modal with the appropriate information
-        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, FAMILIARS[_familiarId].DISPLAY_NAME + (_currStage === 0 ? " - Egg" :  " - Stage ") + _currStage, _currStage === 0 ? "Unlock" : "Evolve");
+        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, CYBEASTS[_cybeastId].DISPLAY_NAME + (_currStage === 0 ? " - Egg" :  " - Stage " + _currStage), _currStage === 0 ? "Unlock" : "Evolve");
     }
 
-    openFamiliarStageUpgradeModal() {
+    openCybeastStageUpgradeModal() {
         this.#openResourceCheckModal();
     }
 
-    closeFamiliarStageUpgradeModal() {
+    closeCybeastStageUpgradeModal() {
         this.closeResourceCheckModal();
     }
 

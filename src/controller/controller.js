@@ -1,9 +1,9 @@
-import { MENUS, RESOURCES, MAX_NUM_ITEM_REQS, CRAFTS, FAMILIARS, ID_STRINGS } from "../model/data/constants.js";
+import { MENUS, RESOURCES, MAX_NUM_ITEM_REQS, CRAFTS, CYBEASTS, ID_STRINGS } from "../model/data/constants.js";
 import { PlayerManager } from "../model/managers/player_manager.js";
 import { View } from "../view/view.js";
 import { RiftsManager } from "../model/managers/rifts_manager.js";
 import { SaveManager } from "../model/managers/save_manajer.js";
-import { FamiliarsManager } from "../model/managers/familiars_manager.js";
+import { CybeastsManager } from "../model/managers/cybeasts_manager.js";
 
 export class Controller {
     #view;
@@ -12,7 +12,7 @@ export class Controller {
     #saveManager;
     #playerManager;
     #riftsManager;
-    #familiarsManager;
+    #cybeastsManager;
     //#endregion
 
     //#region Generic elements
@@ -28,13 +28,15 @@ export class Controller {
     #resourceDisplayTemplate;
     #resourceGenerationTemplate;
     #resourceCraftTemplate;
-    #familiarTemplate;
+    #cybeastTemplate;
     //#endregion
 
     // Data Variables
     #currentMenu;
     // NOTE: This is not properly protected, as it doesn't check that the Rift currently opened lines up with this variable, if it's modified manually by the player
     #currentRiftSelected;
+    // NOTE: Same issues with the above variable
+    #selectedCybeast;
     // Boolean to know if the player is trying to delete their progress
     #isDeleteSaveModalOpen;
 
@@ -44,7 +46,7 @@ export class Controller {
         this.#saveManager = new SaveManager();
         this.#playerManager = new PlayerManager(this.#saveManager.getSavedPlayerLevel());
         this.#riftsManager = new RiftsManager();
-        this.#familiarsManager = new FamiliarsManager();
+        this.#cybeastsManager = new CybeastsManager();
 
         // Loop each Resource to update Rift Levels and Resource amounts with their saved values, if they exist
         Array.from(Object.values(RESOURCES)).forEach(resource => {
@@ -59,6 +61,17 @@ export class Controller {
             // If the amount for this Resource is 0, there's no need to update it
             if (amount) {
                 this.#playerManager.setResourceAmount(resource.ID, amount);
+            }
+        });
+
+        // Loop each Cybeast to update Level, Stages and Experience amounts with their saved values, if they exist
+        Array.from(Object.values(CYBEASTS)).forEach(cybeast => {
+            let stage = this.#saveManager.getSavedCybeastStage(cybeast.ID);
+            let level = this.#saveManager.getSavedCybeastLevel(cybeast.ID);
+
+            // If the values obtained were different than 0 (0 is for non-existent)
+            if (stage || level) {
+                this.#cybeastsManager.setCybeastValues(cybeast.ID, stage, level);
             }
         });
 
@@ -80,19 +93,19 @@ export class Controller {
 
         this.#resourceCraftTemplate = document.getElementById("resource-craft-template");
 
-        this.#familiarTemplate = document.getElementById("familiar-template");
+        this.#cybeastTemplate = document.getElementById("cybeast-template");
 
         this.#initializeResourceCheckModal();
         this.#initializePlayerMenu();
         this.#initializeRiftsMenu();
         this.#initializeCraftingMenu();
-        this.#initializeFamiliarsMenu();
+        this.#initializeCybeastsMenu();
 
         // Create the View
         this.#view = new View();
 
         this.#updateCraftingMenu();
-        this.#updateFamiliarsMenu();
+        this.#updateCybeastsMenu();
 
         // Loop through every resource
         Array.from(Object.values(RESOURCES)).forEach(resource => {
@@ -133,8 +146,8 @@ export class Controller {
             case MENUS.CRAFT:
                 this.#updateCraftingMenu();
                 break;
-            case MENUS.FAMILIARS:
-                this.#updateFamiliarsMenu();
+            case MENUS.CYBEASTS:
+                this.#updateCybeastsMenu();
                 break;
         }
 
@@ -260,20 +273,20 @@ export class Controller {
     }
 
     /**
-     * Checks that all requirements are fulfilled, updates the Familiar Stage Upgrade Modal, and opens it afterwards
-     * @param {Event} event document Event to obtain the selected Familiar's Id
+     * Checks that all requirements are fulfilled, updates the Cybeast Stage Upgrade Modal, and opens it afterwards
+     * @param {Event} event document Event to obtain the selected Cybeast's Id
      * @returns 
      */
-    openFamiliarStageUpgradeModal = event => {
-        let selectedFamiliar = event.currentTarget.familiarClicked;
+    openCybeastStageUpgradeModal = event => {
+        this.#selectedCybeast = event.currentTarget.cybeastClicked;
 
-        // We obtain the cost to Unlock or Evolve the selected Familiar
-        let nextStageRequirements = this.#familiarsManager.getNextStageCost(selectedFamiliar);
+        // We obtain the cost to Unlock or Evolve the selected Cybeast
+        let nextStageRequirements = this.#cybeastsManager.getNextStageCost(this.#selectedCybeast);
 
-        // There either was an error, or the Familiar is fully evolved
+        // There either was an error, or the Cybeast is fully evolved
         if (nextStageRequirements === null) {
             // Close the modal if it's open
-            this.#view.closeFamiliarStageUpgradeModal();
+            this.#view.closeCybeastStageUpgradeModal();
             // Ignore the rest of the code
             return;
         }
@@ -289,10 +302,10 @@ export class Controller {
         });
 
         // Update the values of the Modal before showing it to the player
-        this.#view.updateFamiliarStageUpgradeModal(selectedFamiliar, this.#familiarsManager.getFamiliarStage(selectedFamiliar), nextStageRequirements);
+        this.#view.updateCybeastStageUpgradeModal(this.#selectedCybeast, this.#cybeastsManager.getCybeastStage(this.#selectedCybeast), nextStageRequirements);
 
         // Show the modal to the player
-        this.#view.openFamiliarStageUpgradeModal();
+        this.#view.openCybeastStageUpgradeModal();
     }
 
     /**
@@ -305,6 +318,9 @@ export class Controller {
                 break;
             case MENUS.RIFTS:
                 this.#levelUpRift();
+                break;
+            case MENUS.CYBEASTS:
+                this.#increaseCybeastStage();
                 break;
             default:
                 break;
@@ -597,41 +613,41 @@ export class Controller {
         });
     }
 
-    #initializeFamiliarsMenu = () => {
-        // Grab the div where the Familiars will be added
-        let familiarsListDiv = document.getElementById("familiars-list-div");
+    #initializeCybeastsMenu = () => {
+        // Grab the div where the Cybeasts will be added
+        let cybeastsListDiv = document.getElementById("cybeasts-list-div");
 
-        Array.from(Object.values(FAMILIARS)).forEach(familiar => {
-            // Clone a new Familiar template
-            let currFamiliar = this.#familiarTemplate.content.cloneNode(true);
-            // Obtain the div where to add the Resource requirements for this Familiar
-            let currFamiliarReqsDiv = currFamiliar.querySelector(".stage-requirements-div");
+        Array.from(Object.values(CYBEASTS)).forEach(cybeast => {
+            // Clone a new Cybeast template
+            let currCybeast = this.#cybeastTemplate.content.cloneNode(true);
+            // Obtain the div where to add the Resource requirements for this Cybeast
+            let currCybeastReqsDiv = currCybeast.querySelector(".stage-requirements-div");
 
-            // Set the Familiar's ID so the View can access it
-            currFamiliar.querySelector(".familiar-div").dataset.familiar = familiar.ID;
+            // Set the Cybeast's ID so the View can access it
+            currCybeast.querySelector(".cybeast-div").dataset.cybeast = cybeast.ID;
 
-            let currFamiliarReqDisplay;
+            let currCybeastReqDisplay;
             for (let i = 0; i < MAX_NUM_ITEM_REQS; i++) {
                 // Clone a new requirement display
-                currFamiliarReqDisplay = this.#genericRequirementTemplate.content.cloneNode(true);
+                currCybeastReqDisplay = this.#genericRequirementTemplate.content.cloneNode(true);
 
-                // Add it to the Familiar's requirements div
-                currFamiliarReqsDiv.appendChild(currFamiliarReqDisplay);
+                // Add it to the Cybeast's requirements div
+                currCybeastReqsDiv.appendChild(currCybeastReqDisplay);
             }
 
-            // Add the new Familiar created to the Familiars' div
-            familiarsListDiv.appendChild(currFamiliar);
+            // Add the new Cybeast created to the Cybeasts' div
+            cybeastsListDiv.appendChild(currCybeast);
         });
     }
 
-    #updateFamiliarsMenu = () => {
+    #updateCybeastsMenu = () => {
         let nextStageReqs;
 
-        Array.from(Object.values(FAMILIARS)).forEach(familiar => {
-            // Obtain the requirements the Player needs to fulfill before they can attempt to Unlock or Evolve the Familiar
-            nextStageReqs = this.#familiarsManager.getNextStageRequirements(familiar.ID);
+        Array.from(Object.values(CYBEASTS)).forEach(cybeast => {
+            // Obtain the requirements the Player needs to fulfill before they can attempt to Unlock or Evolve the Cybeast
+            nextStageReqs = this.#cybeastsManager.getNextStageRequirements(cybeast.ID);
 
-            // If the requirements were null, there either was an error or the Familiar is already fully evolved
+            // If the requirements were null, there either was an error or the Cybeast is already fully evolved
             if (!nextStageReqs) {
                 return;
             }
@@ -644,16 +660,16 @@ export class Controller {
                         req.CURRENT_AMOUNT = this.#playerManager.getLevel();
                         break;
                     case ID_STRINGS.RIFT_LEVEL:
-                        // For the Rift Level requirement, store the level of the Rift that aligns with the Familiar's Element
-                        req.CURRENT_AMOUNT = this.#riftsManager.getRiftLevel(this.#playerManager.getResourceFromElement(familiar.ELEMENT));
+                        // For the Rift Level requirement, store the level of the Rift that aligns with the Cybeast's Element
+                        req.CURRENT_AMOUNT = this.#riftsManager.getRiftLevel(this.#playerManager.getResourceFromElement(cybeast.ELEMENT));
                         break;
-                    case ID_STRINGS.FAMILIAR_LEVEL:
-                        // For the Familiar level requirement, store the Familiar's level
-                        req.CURRENT_AMOUNT = this.#familiarsManager.getFamiliarLevel(familiar.ID);
+                    case ID_STRINGS.CYBEAST_LEVEL:
+                        // For the Cybeast level requirement, store the Cybeast's level
+                        req.CURRENT_AMOUNT = this.#cybeastsManager.getCybeastLevel(cybeast.ID);
                         break;
-                    case ID_STRINGS.TARGET_FAMILIAR_STAGE:
-                        // For the Familiar stage requirement, store the target Familiar's stage
-                        req.CURRENT_AMOUNT = this.#familiarsManager.getFamiliarStage(req.TARGET_FAMILIAR);
+                    case ID_STRINGS.TARGET_CYBEAST_STAGE:
+                        // For the Cybeast stage requirement, store the target Cybeast's stage
+                        req.CURRENT_AMOUNT = this.#cybeastsManager.getCybeastStage(req.TARGET_CYBEAST);
                         break;
                     default:
                         break;
@@ -663,8 +679,8 @@ export class Controller {
                 req.FULFILLED = req.CURRENT_AMOUNT >= req.AMOUNT;
             });
 
-            // Update the display information for this specific Familiar
-            this.#view.updateFamiliarDisplay(familiar.ID, this.#familiarsManager.getFamiliarLevel(familiar.ID), this.#familiarsManager.getFamiliarStage(familiar.ID), "", "TestFamiliar", nextStageReqs);
+            // Update the display information for this specific Cybeast
+            this.#view.updateCybeastDisplay(cybeast.ID, this.#cybeastsManager.getCybeastLevel(cybeast.ID), this.#cybeastsManager.getCybeastStage(cybeast.ID), this.#cybeastsManager.getCybeastImageName(cybeast.ID), this.#cybeastsManager.getCybeastImageAlt(cybeast.ID), nextStageReqs);
         });
     }
 
@@ -829,6 +845,73 @@ export class Controller {
         this.#updateLevelUpRiftModal();
 
         this.#view.updateRiftDisplay(this.#currentRiftSelected, this.#riftsManager.getRiftLevel(this.#currentRiftSelected), this.#riftsManager.getImageName(this.#currentRiftSelected), this.#riftsManager.getImageAlt(this.#currentRiftSelected), this.#riftsManager.isRiftMaxLevel(this.#currentRiftSelected));
+    }
+
+    /**
+     * Unlocks or Evolves the selected Cybeast, handling the calls to the Model and View
+     */
+    #increaseCybeastStage = () => {
+        // Boolean to know whether the cost to increase the Stage has been fulfilled (true by default)
+        let requirementFulfilled = true;
+
+        // Obtain the level up requirements from the RiftsManager
+        let stageIncreaseCost = this.#cybeastsManager.getNextStageCost(this.#selectedCybeast);
+
+        // Either there was an error, or the Cybeast is max Stage
+        if (stageIncreaseCost === null) {
+            // Close the modal
+            this.#view.closeResourceCheckModal();
+            // Ignore the rest of the code
+            return;
+        }
+
+        // Loop through all the Stage costs
+        stageIncreaseCost.forEach(requirement => {
+            // If the player doesn't have enough of the Resource
+            if (this.#playerManager.getResourceAmount(requirement.RESOURCE) < requirement.AMOUNT) {
+                // We update requirementFulfilled
+                requirementFulfilled = false;
+            }
+        });
+
+        // The player doesn't have enough resources to increase the Cybeast's Stage
+        if (!requirementFulfilled) {
+            // Close the modal
+            this.#view.closeResourceCheckModal();
+            // Don't increase the Cybeast's Stage (since the data was tampered with)
+            return;
+        }
+
+        // TODO: Double check #selectedCybeast lines up with the Cybeast currently opened?
+        // Tell the CybeastsManager to increase the selected Cybeast's Stage
+        if (!this.#cybeastsManager.unlockEvolveCybeast(this.#selectedCybeast)) {
+            // There was an error with the Cybeast ID when trying to increase its Stage
+            return;
+        }
+
+        // Remove the required amount of resources from the Player's Storage
+        stageIncreaseCost.forEach(requirement => {
+            this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT);
+
+            let newAmount = this.#playerManager.getResourceAmount(requirement.RESOURCE);
+
+            // If the resource was Tier 1
+            if (RESOURCES[requirement.RESOURCE].TIER === 1) {
+                // Update the display
+                this.#view.updateResourceDisplay(requirement.RESOURCE, newAmount, this.#playerManager.isResourceFull(requirement.RESOURCE));
+            }
+
+            // Update the saved data with the new resource amount
+            this.#saveManager.saveResourceAmount(requirement.RESOURCE, newAmount);
+        });
+
+        // Save the new Cybeast's Stage
+        this.#saveManager.saveCybeastStage(this.#selectedCybeast, this.#cybeastsManager.getCybeastStage(this.#selectedCybeast));
+
+        // The player will need to fulfill the next Stage's requirement before they can open the modal again, which may be possible, but closing it is safer. This also won't be done nearly as much as a Rift Level up, so it's no nearly as annoying.
+        this.#view.closeResourceCheckModal();
+
+        this.#updateCybeastsMenu();
     }
 
     #closeInformationModal = () => {

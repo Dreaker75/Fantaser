@@ -32,8 +32,8 @@ document.addEventListener("DOMContentLoaded", () => {
         controller.openNewMenu(MENUS.CRAFT);
     });
 
-    document.getElementById("familiars-menu-button").addEventListener("click", () => {
-        controller.openNewMenu(MENUS.FAMILIARS);
+    document.getElementById("cybeasts-menu-button").addEventListener("click", () => {
+        controller.openNewMenu(MENUS.CYBEASTS);
     });
 
     // Clicking the button already displays the modal by itself. We add this event so it also automatically updates the display with correct values
@@ -61,9 +61,9 @@ document.addEventListener("DOMContentLoaded", () => {
         button.resourceClicked = button.closest(".resource-craft-div").dataset.resource;
     });
 
-    document.getElementById("familiars-list-div").querySelectorAll("button[name='evolve-button']").forEach(button => {
-        button.addEventListener("click", controller.openFamiliarStageUpgradeModal, false);
-        button.familiarClicked = button.closest(".familiar-div").dataset.familiar;
+    document.getElementById("cybeasts-list-div").querySelectorAll("button[name='evolve-button']").forEach(button => {
+        button.addEventListener("click", controller.openCybeastStageUpgradeModal, false);
+        button.cybeastClicked = button.closest(".cybeast-div").dataset.cybeast;
     });
 
     document.getElementById("modal-button-check-successful").addEventListener("click", controller.handleModalSuccessButton);

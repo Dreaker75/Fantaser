@@ -18,16 +18,16 @@ export class SaveManager {
         return Number(localStorage.getItem(_resourceId));
     }
 
-    getSavedFamiliarLevel = familiarId => {
-        return Number(localStorage.getItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.LEVEL]));
+    getSavedCybeastLevel = cybeastId => {
+        return Number(localStorage.getItem(SAVE_KEYS.CYBEASTS[cybeastId][ID_STRINGS.LEVEL]));
     }
 
-    getSavedFamiliarStage = familiarId => {
-        return Number(localStorage.getItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.STAGE]));
+    getSavedCybeastStage = cybeastId => {
+        return Number(localStorage.getItem(SAVE_KEYS.CYBEASTS[cybeastId][ID_STRINGS.STAGE]));
     }
 
-    getSavedFamiliarExperience = familiarId => {
-        return Number(localStorage.getItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.EXP]));
+    getSavedCybeastExperience = cybeastId => {
+        return Number(localStorage.getItem(SAVE_KEYS.CYBEASTS[cybeastId][ID_STRINGS.EXP]));
     }
 
     ////////////////////////////////////////////////
@@ -46,16 +46,16 @@ export class SaveManager {
         localStorage.setItem(_resourceId, amount);
     }
 
-    saveFamiliarLevel = (familiarId, level) => {
-        localStorage.setItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.LEVEL], level);
+    saveCybeastLevel = (cybeastId, level) => {
+        localStorage.setItem(SAVE_KEYS.CYBEASTS[cybeastId][ID_STRINGS.LEVEL], level);
     }
 
-    saveFamiliarStage = (familiarId, stage) => {
-        localStorage.setItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.STAGE], stage);
+    saveCybeastStage = (cybeastId, stage) => {
+        localStorage.setItem(SAVE_KEYS.CYBEASTS[cybeastId][ID_STRINGS.STAGE], stage);
     }
 
-    saveFamiliarExperience = (familiarId, experience) => {
-        localStorage.setItem(SAVE_KEYS.FAMILIARS[familiarId][ID_STRINGS.EXP], experience);
+    saveCybeastExperience = (cybeastId, experience) => {
+        localStorage.setItem(SAVE_KEYS.CYBEASTS[cybeastId][ID_STRINGS.EXP], experience);
     }
 
     ////////////////////////////////////////////////

@@ -97,13 +97,13 @@ button {
     border: 1px black solid;
 }
 
-/* FAMILIARS MENU */
-#familiars-menu {
+/* CYBEASTS MENU */
+#cybeasts-menu {
     display: none;
     background-color: wheat;
 }
 
-.familiar-div {
+.cybeast-div {
     border: 2px solid black;
     background-color: antiquewhite;
 }
