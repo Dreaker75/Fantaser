@@ -452,7 +452,7 @@ export class View {
         this.#cybeastsDivs[_cybeastId].querySelector("button[name='evolve-button']").removeAttribute("disabled");
 
         // Update the modal with the appropriate information
-        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, CYBEASTS[_cybeastId].DISPLAY_NAME + (_currStage === 0 ? " - Egg" :  " - Stage " + _currStage), _currStage === 0 ? "Unlock" : "Evolve");
+        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, (_currStage === 0 ? "Unknown Egg" :CYBEASTS[_cybeastId].DISPLAY_NAME + " - Stage " + _currStage), _currStage === 0 ? "Unlock" : "Evolve");
     }
 
     openCybeastStageUpgradeModal() {

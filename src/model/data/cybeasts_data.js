@@ -198,7 +198,7 @@ export class CybeastsData {
             }
 
             // Return the cost
-            return this.#stageCost[_cybeastId][_stage - 1];
+            return this.#stageCost[_cybeastId][_stage];
         }
 
         // The stage cannot be higher than the amount of elements in the stage costs array

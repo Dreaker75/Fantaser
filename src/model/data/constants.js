@@ -329,35 +329,11 @@ export const RESOURCES = {
 // NOTE: The different boosts in here are all written out of 1000, to avoid floating point operations
 //#region Cybeasts
 export const CYBEASTS = {
-    ANKYLOSAURUS: {
-        ID: "ANKYLOSAURUS",
-        DISPLAY_NAME: "Ankylosaurus",
-        ELEMENT: ELEMENTS.EARTH.ID,
-        FEED_RESOURCES: [RESOURCES.EARTH_ESSENCE.ID],
-    },
-    DARK_SPIRIT: {
-        ID: "DARK_SPIRIT",
-        DISPLAY_NAME: "Dark Spirit",
-        ELEMENT: ELEMENTS.DARK.ID,
-        FEED_RESOURCES: [RESOURCES.DARK_ESSENCE.ID],
-    },
-    EAGLE: {
-        ID: "EAGLE",
-        DISPLAY_NAME: "Eagle",
-        ELEMENT: ELEMENTS.WIND.ID,
-        FEED_RESOURCES: [RESOURCES.WIND_ESSENCE.ID],
-    },
     FIRE_TITAN: {
         ID: "FIRE_TITAN",
         DISPLAY_NAME: "Fire Titan",
         ELEMENT: ELEMENTS.FIRE.ID,
         FEED_RESOURCES: [RESOURCES.FIRE_ESSENCE.ID],
-    },
-    KIRIN: {
-        ID: "KIRIN",
-        DISPLAY_NAME: "Kirin",
-        ELEMENT: ELEMENTS.THUNDER.ID,
-        FEED_RESOURCES: [RESOURCES.THUNDER_ESSENCE.ID],
     },
     LEVIATHAN: {
         ID: "LEVIATHAN",
@@ -365,11 +341,35 @@ export const CYBEASTS = {
         ELEMENT: ELEMENTS.WATER.ID,
         FEED_RESOURCES: [RESOURCES.WATER_ESSENCE.ID],
     },
+    EAGLE: {
+        ID: "EAGLE",
+        DISPLAY_NAME: "Eagle",
+        ELEMENT: ELEMENTS.WIND.ID,
+        FEED_RESOURCES: [RESOURCES.WIND_ESSENCE.ID],
+    },
+    ANKYLOSAURUS: {
+        ID: "ANKYLOSAURUS",
+        DISPLAY_NAME: "Ankylosaurus",
+        ELEMENT: ELEMENTS.EARTH.ID,
+        FEED_RESOURCES: [RESOURCES.EARTH_ESSENCE.ID],
+    },
+    KIRIN: {
+        ID: "KIRIN",
+        DISPLAY_NAME: "Kirin",
+        ELEMENT: ELEMENTS.THUNDER.ID,
+        FEED_RESOURCES: [RESOURCES.THUNDER_ESSENCE.ID],
+    },
     LIGHT_FAIRY: {
         ID: "LIGHT_FAIRY",
         DISPLAY_NAME: "Light Fairy",
         ELEMENT: ELEMENTS.LIGHT.ID,
         FEED_RESOURCES: [RESOURCES.LIGHT_ESSENCE.ID],
+    },
+    DARK_SPIRIT: {
+        ID: "DARK_SPIRIT",
+        DISPLAY_NAME: "Dark Spirit",
+        ELEMENT: ELEMENTS.DARK.ID,
+        FEED_RESOURCES: [RESOURCES.DARK_ESSENCE.ID],
     },
     RAINBOW_DRAGON: {
         ID: "RAINBOW_DRAGON",
