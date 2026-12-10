@@ -80,7 +80,7 @@ export class Controller {
 
                 if (exp !== null) {
                     this.#cybeastsManager.setCybeastExp(cybeast.ID, resource.ID, exp);
-            }
+                }
             });
         });
 

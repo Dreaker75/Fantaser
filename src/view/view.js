@@ -150,6 +150,8 @@ export class View {
      * @param {Object} levelUpReqs The requirements to level up the player
      */
     updatePlayerMenuDisplay(playerCapacities, playerLevel, levelUpReqs = null) {
+        let currElement = "", elementUnlocked;
+
         // Update the player level in the menu
         this.#textPlayerLevel.textContent = playerLevel;
 
@@ -161,14 +163,22 @@ export class View {
             // Obtain the current resource's display element
             let resourceStorage = this.#resourceStorageElements[resource.ID];
             let resourceCapacity = playerCapacities[resource.ID];
+            
+            // If the current Resource is a different Element than the previous one
+            if (currElement === "" || currElement !== resource.ELEMENT) {
+                currElement = resource.ELEMENT;
+                elementUnlocked = resourceCapacity > 0;
+
+                // Show the Element name if it's been unlocked. Otherwise, show "???"
+                // TODO: This checks and sets the name every time, which isn't ideal since this only need to be called 3 times: On initial setup, after unlocking Energy and after unlocking Rainbow
+                this.#elementStorageDisplays[resource.ELEMENT].querySelector(".element-name").textContent = elementUnlocked ? ELEMENTS[resource.ELEMENT].DISPLAY_NAME : "???";
+            }
+
             // Display the name of the Resource (or "???" if it hasn't been unlocked yet)
             resourceStorage.querySelector(".resource-name").textContent = resourceCapacity === 0 ? "???" : resource.DISPLAY_NAME;
             // Display the current capacity of the Resource
             resourceStorage.querySelector(".resource-max-amount").textContent = resourceCapacity;
 
-            // Show the Element name if it's been unlocked. Otherwise, show "???"
-            // TODO: This checks and sets the name every time, which isn't ideal since this only need to be called 3 times: On initial setup, after unlocking Energy and after unlocking Rainbow
-            this.#elementStorageDisplays[resource.ELEMENT].querySelector(".element-name").textContent = resourceCapacity > 0 ? ELEMENTS[resource.ELEMENT].DISPLAY_NAME : "???";
         });
     }
 
