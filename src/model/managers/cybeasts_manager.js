@@ -1,4 +1,4 @@
-import { CYBEAST_STAGES, CYBEASTS, CYBEASTS_LEVELS } from "../data/constants.js";
+import { CYBEAST_EXP_FEEDBACK, CYBEAST_STAGES, CYBEASTS } from "../data/constants.js";
 import { CybeastsData } from "../data/cybeasts_data.js";
 import { Cybeast } from "../entities/cybeast.js";
 
@@ -24,80 +24,133 @@ export class CybeastsManager {
     ////////////////////////////////////////////////
     /**
      * Get the current level of the specified Cybeast
-     * @param {string} _cybeastId The ID of the Cybeast to check
+     * @param {string} cybeastId The ID of the Cybeast to check
      * @returns The current level of the Cybeast, or -1 if no Cybeast was found
      */
-    getCybeastLevel(_cybeastId) {
-        if (!this.#cybeasts[_cybeastId]) {
+    getCybeastLevel(cybeastId) {
+        if (!this.#cybeasts[cybeastId]) {
             return -1;
         }
 
-        return this.#cybeasts[_cybeastId].getLevel();
+        return this.#cybeasts[cybeastId].getLevel();
     }
 
     /**
      * Get the current Stage of the specified Cybeast
-     * @param {string} _cybeastId The ID of the Cybeast to check
+     * @param {string} cybeastId The ID of the Cybeast to check
      * @returns The current Stage of the Cybeast, or -1 if no Cybeast was found
      */
-    getCybeastStage(_cybeastId) {
-        if (!this.#cybeasts[_cybeastId]) {
+    getCybeastStage(cybeastId) {
+        if (!this.#cybeasts[cybeastId]) {
             return -1;
         }
 
-        return this.#cybeasts[_cybeastId].getStage();
+        return this.#cybeasts[cybeastId].getStage();
+    }
+
+    /**
+     * Get the current Element of the specified Cybeast
+     * @param {string} cybeastId The ID of the Cybeast to check
+     * @returns The current Element of the Cybeast, or null if no Cybeast was found
+     */
+    getCybeastElement(cybeastId) {
+        if (!this.#cybeasts[cybeastId]) {
+            return null;
+        }
+
+        return CYBEASTS[cybeastId].ELEMENT;
+    }
+
+    /**
+     * Get the amount of experience needed to fill the specified Resource on the specified Cybeast
+     * @param {String} cybeastId the ID of the Cybeast to check
+     * @param {String} resourceId the ID of the Resource to check
+     * @returns null if the Cybeast or Resource were invalid, the amount of experience otherwise
+     */
+    getCybeastExperienceLeft(cybeastId, resourceId) {
+        if (!this.#cybeasts[cybeastId]) {
+            return null;
+        }
+
+        return this.#cybeasts[cybeastId].getRequiredExp(resourceId);
+    }
+
+    /**
+     * Get the Cybeast's max level
+     * @param {String} cybeastID the ID of the Cybeast to check
+     * @returns -1 if the Cybeast is invalid, the Cybeast's max level otherwise
+     */
+    getCybeastMaxLevel(cybeastID) {
+        if (!this.#cybeasts[cybeastID]) {
+            return -1;
+        }
+
+        return this.#cybeasts[cybeastID].getMaxLevel();
+    }
+
+    /**
+     * Get the Cybeast's max Stage
+     * @param {String} cybeastID the ID of the Cybeast to check
+     * @returns -1 if the Cybeast is invalid, the Cybeast's max Stage otherwise
+     */
+    getCybeastMaxStage(cybeastID) {
+        if (!this.#cybeasts[cybeastID]) {
+            return -1;
+        }
+        
+        return this.#cybeasts[cybeastID].getMaxStage();
     }
 
     /**
      * Get the image name corresponding to the specified Resources's Rift
-     * @param {string} _cybeastId ID of the Rift's Resource
+     * @param {string} cybeastId ID of the Rift's Resource
      * @returns The name of the image, or "UnknownRift" if no Rift for that Resource was found
      */
-    getCybeastImageName = _cybeastId => {
-        if (undefined === this.#cybeasts[_cybeastId]) {
+    getCybeastImageName = cybeastId => {
+        if (undefined === this.#cybeasts[cybeastId]) {
             return "UnknownCybeast";
         }
 
-        return this.#cybeasts[_cybeastId].getImageName();
+        return this.#cybeasts[cybeastId].getImageName();
     }
 
     /**
      * Get the alternative text for the image corresponding to the specified Resource's Rift
-     * @param {string} _cybeastId ID of the Rift's Resource
+     * @param {string} cybeastId ID of the Rift's Resource
      * @returns The alternative text of the image, or "Unknown Rift" if no Rift for that Resource was found
      */
-    getCybeastImageAlt = _cybeastId => {
-        if (undefined === this.#cybeasts[_cybeastId]) {
+    getCybeastImageAlt = cybeastId => {
+        if (undefined === this.#cybeasts[cybeastId]) {
             return "Unknown Cybeast";
         }
 
-        return this.#cybeasts[_cybeastId].getImageAlt();
+        return this.#cybeasts[cybeastId].getImageAlt();
     }
 
     /**
      * Get the requirements to unlock the ability to increase the Stage of the specified Cybeast
-     * @param {string} _cybeastId ID of the Cybeast to check
+     * @param {string} cybeastId ID of the Cybeast to check
      * @returns the requirements to increase the Stage of the Cybeast, with format {TYPE: string (ID_STRINGS), TARGET_CYBEAST: cybeastID, DISPLAY_NAME: string, AMOUNT: number}
     */
-    getNextStageRequirements(_cybeastId) {
-        if (!this.#cybeasts[_cybeastId]) {
+    getNextStageRequirements(cybeastId) {
+        if (!this.#cybeasts[cybeastId]) {
             return null;
         }
 
-        return this.#cybeastsData.getStageRequirements(_cybeastId, this.#cybeasts[_cybeastId].getStage());
+        return this.#cybeastsData.getStageRequirements(cybeastId, this.#cybeasts[cybeastId].getStage());
     }
 
     /**
      * Get the cost to increase the Stage of the specified Cybeast
-     * @param {string} _cybeastId ID of the Cybeast to check
+     * @param {string} cybeastId ID of the Cybeast to check
      * @returns the cost to increase the Stage of the Cybeast, with format [[{RESOURCE: resourceID, AMOUNT: number}]]
     */
-    getNextStageCost(_cybeastId) {
-        if (!this.#cybeasts[_cybeastId]) {
+    getNextStageCost(cybeastId) {
+        if (!this.#cybeasts[cybeastId]) {
             return null;
         }
 
-        return this.#cybeastsData.getStageUpgradeCosts(_cybeastId, this.#cybeasts[_cybeastId].getStage());
+        return this.#cybeastsData.getStageUpgradeCosts(cybeastId, this.#cybeasts[cybeastId].getStage());
     }
 
     ////////////////////////////////////////////////
@@ -105,32 +158,89 @@ export class CybeastsManager {
     ////////////////////////////////////////////////
     /**
      * Manually sets a Cybeast's Stage and Level (Namely when loading a save)
-     * @param {String} _cybeastId the Cybeast's ID
-     * @param {Number} _stage the Cybeast's current Stage (0 for not unlocked)
-     * @param {Number} _level the Cybeast's current Level
+     * @param {String} cybeastId the Cybeast's ID
+     * @param {Number} stage the Cybeast's current Stage (0 for not unlocked)
+     * @param {Number} level the Cybeast's current Level
      * @returns false if the Cybeast doesn't exist or the Stage or Level fall outside the expected range, true otherwise
      */
-    setCybeastValues(_cybeastId, _stage, _level) {
-        if (!this.#cybeasts[_cybeastId] || _stage < 0 || _level <= 0 || _stage > CYBEAST_STAGES[_cybeastId].length || _level > CYBEASTS_LEVELS[_cybeastId].length) {
+    setCybeastValues(cybeastId, stage, level) {
+        if (!this.#cybeasts[cybeastId] || stage < 0 || level <= 0 || stage > CYBEAST_STAGES[cybeastId].length || level > this.#cybeasts[cybeastId].getMaxLevel()) {
             return false;
         }
 
-        this.#cybeasts[_cybeastId].setValues(_stage, _level);
+        this.#cybeasts[cybeastId].setValues(stage, level);
+    }
+
+    /**
+     * Sets the experience value of the specified Cybeast to the amount provided
+     * @param {String} cybeastID the ID of the Cybeast to modify
+     * @param {String} resourceID the ID of the Resource experience to modify
+     * @param {Number} amount the amount of experience
+     * @returns false if the Cybeast, Resource or amount were invalid, true otherwise
+     */
+    setCybeastExp(cybeastID, resourceID, amount) {
+        // TODO: Account for exp being within the Cybeast's allowed values here?
+        if (!this.#cybeasts[cybeastID]) {
+            return false;
+        }
+
+        return this.#cybeasts[cybeastID].setExperienceRequired(resourceID, amount);
+    }
+
+    /**
+     * 
+     * @param {String} cybeastId the ID of the Cybeast to increase the Experience of
+     * @param {String} resourceId the ID of the Resource to increase the Experience of
+     * @param {Number} amount the amount to increase the Experience by
+     * @returns false if the Cybeast, Resource or amount is invalid, or the Cybeast is already max level, true otherwise
+     */
+    increaseCybeastExp(cybeastId, resourceId, amount) {
+        if (!this.#cybeasts[cybeastId] || !this.#cybeasts[cybeastId].increaseExperience(resourceId, amount)) {
+            return false;
+        }
+
+        // If the Cybeast is ready to Level up
+        if (this.#cybeasts[cybeastId].isReadyToLevelUp()) {
+            // Return the appropiate value
+            return CYBEAST_EXP_FEEDBACK.READY_TO_LEVEL_UP;
+        }
+
+        // If this Cybeast's Experienced is already maxed out for the Resource passed in
+        if (this.#cybeasts[cybeastId].isResourceExperienceMaxed(resourceId)) {
+            // Return the appropiate value
+            return CYBEAST_EXP_FEEDBACK.RESOURCE_MAXED;
+        }
+
+        // The Experience was added and no change happened to the Cybeast's state, continue as normal
+        return CYBEAST_EXP_FEEDBACK.NORMAL;
+    }
+
+    /**
+     * Levels up the Cybeast
+     * @param {String} cybeastId the ID of the Cybeast to level up
+     * @returns false if the Cybeast is invalid, max level, or not ready to Level Up; true otherwise
+     */
+    levelUpCybeast(cybeastId) {
+        if (!this.#cybeasts[cybeastId]) {
+            return false;
+        }
+
+        return this.#cybeasts[cybeastId].levelUp();
     }
 
     /**
      * Increases the Stage of the chosen Cybeast, if possible
-     * @param {String} _cybeastId the Cybeast's ID
+     * @param {String} cybeastId the Cybeast's ID
      * @returns false if the Cybeast doesn't exist or the Stage falls outside the expected range, true otherwise
      */
-    unlockEvolveCybeast(_cybeastId) {
-        let cybeast = this.#cybeasts[_cybeastId];
+    unlockEvolveCybeast(cybeastId) {
+        let cybeast = this.#cybeasts[cybeastId];
         if (!cybeast) {
             return false;
         }
 
         let cybeastStage = cybeast.getStage();
-        if (cybeastStage < 0 || cybeastStage >= CYBEAST_STAGES[_cybeastId].length) {
+        if (cybeastStage < 0 || cybeastStage >= CYBEAST_STAGES[cybeastId].length) {
             return false;
         }
         

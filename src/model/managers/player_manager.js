@@ -10,7 +10,7 @@ export class PlayerManager {
      */
     constructor(_playerLevel) {
         // If a valid player level was received, set it as the Player's Level. Otherwise leave it as the default of 1
-        if (_playerLevel && _playerLevel > 1 && _playerLevel < MAX_PLAYER_LEVEL) {
+        if (_playerLevel && _playerLevel > 1 && _playerLevel <= MAX_PLAYER_LEVEL) {
             this.#level = _playerLevel;
         }
 

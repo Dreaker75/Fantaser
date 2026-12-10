@@ -283,55 +283,55 @@ export class View {
 
     /**
      * Updates the Cybeast's display in the Cybeasts' Menu
-     * @param {String} _cybeastId 
-     * @param {Number} _cybeastLevel The level of the Cybeast
-     * @param {Number} _cybeastStage The stage of the Cybeast
-     * @param {String} _imageName The naming convention of the Cybeast's image's file name
-     * @param {String} _imageAlt The alternative text to be shown for the Cybeast's image
+     * @param {String} cybeastId 
+     * @param {Number} cybeastLevel The level of the Cybeast
+     * @param {Number} cybeastStage The stage of the Cybeast
+     * @param {String} imageName The naming convention of the Cybeast's image's file name
+     * @param {String} imageAlt The alternative text to be shown for the Cybeast's image
      * @param {Array} nextStageReqs An array of objects holding the requirements to unlock/evolve the Cybeast
      */
-    updateCybeastDisplay(_cybeastId, _cybeastLevel, _cybeastStage, _imageName, _imageAlt, nextStageReqs) {
+    updateCybeastDisplay(cybeastId, cybeastLevel, cybeastMaxLevel, cybeastStage, cybeastMaxStage, imageName, imageAlt, nextStageReqs) {
         // Grab a reference to all the visual parts of the Cybeast that will be updated
-        let cybeastDiv = this.#cybeastsDivs[_cybeastId];
-        let cybeastName = cybeastDiv.querySelector("h2[name='cybeast-name']");
-        let cybeastLevel = cybeastDiv.querySelector("[name='cybeast-level']");
-        let cybeastStage = cybeastDiv.querySelector("[name='cybeast-stage']");
-        let cybeastImage = cybeastDiv.querySelector("img");
+        let cybeastDiv = this.#cybeastsDivs[cybeastId];
+        let cybeastNameElement = cybeastDiv.querySelector("h2[name='cybeast-name']");
+        let cybeastLevelElement = cybeastDiv.querySelector("[name='cybeast-level']");
+        let cybeastStageElement = cybeastDiv.querySelector("[name='cybeast-stage']");
+        let cybeastImageElement = cybeastDiv.querySelector("img");
         let unlockEvolveButton = cybeastDiv.querySelector("button[name='evolve-button']");
         let levelUpButton = cybeastDiv.querySelector("button[name='feed-button']");
 
         // If the Cybeast's Stage is bigger than 0, then it was unlocked; show all its information
-        if (_cybeastStage > 0) {
-            cybeastName.textContent = CYBEASTS[_cybeastId].DISPLAY_NAME;
-            cybeastLevel.textContent = "Level " + _cybeastLevel;
-            cybeastStage.textContent = "Stage " + _cybeastStage;
-            cybeastImage.src = "images/cybeasts/" + _imageName + ".png";
-            cybeastImage.alt = _imageAlt;
-            cybeastLevel.removeAttribute("hidden");
-            cybeastStage.removeAttribute("hidden");
+        if (cybeastStage > 0) {
+            cybeastNameElement.textContent = CYBEASTS[cybeastId].DISPLAY_NAME;
+            cybeastLevelElement.textContent = "Level " + cybeastLevel;
+            cybeastStageElement.textContent = "Stage " + cybeastStage;
+            cybeastImageElement.src = "images/cybeasts/" + imageName + ".png";
+            cybeastImageElement.alt = imageAlt;
+            cybeastLevelElement.removeAttribute("hidden");
+            cybeastStageElement.removeAttribute("hidden");
         // This Cybeast hasn't bee unlocked yet, hide all the information
         } else {
-            cybeastName.textContent = "???";
-            cybeastLevel.textContent = "";
-            cybeastStage.textContent = "";
-            cybeastImage.src = "images/cybeasts/UnknownCybeast.png";
-            cybeastImage.alt = "Unknown Cybeast Icon";
-            cybeastLevel.setAttribute("hidden", "");
-            cybeastStage.setAttribute("hidden", "");
+            cybeastNameElement.textContent = "???";
+            cybeastLevelElement.textContent = "";
+            cybeastStageElement.textContent = "";
+            cybeastImageElement.src = "images/cybeasts/UnknownCybeast.png";
+            cybeastImageElement.alt = "Unknown Cybeast Icon";
+            cybeastLevelElement.setAttribute("hidden", "");
+            cybeastStageElement.setAttribute("hidden", "");
         }
 
         // TODO: Add display for the experience
 
         // Hide the Evolve button if the Cybeast is already at the maximum Stage
-        if (_cybeastStage >= CYBEAST_STAGES[_cybeastId].length) {
+        if (cybeastStage >= cybeastMaxStage) {
             unlockEvolveButton.setAttribute("hidden", "");
         } else {
-            unlockEvolveButton.textContent = _cybeastStage < 1 ? "Unlock" : "Evolve";
+            unlockEvolveButton.textContent = cybeastStage < 1 ? "Unlock" : "Evolve";
             unlockEvolveButton.removeAttribute("hidden");
         }
 
         // Hide the Feed button if the Cybeast hasn't been unlocked or it's already at the maximum Level
-        if (_cybeastStage < 1 || _cybeastLevel >= CYBEASTS_LEVELS[_cybeastId].length) {
+        if (cybeastStage < 1 || cybeastLevel >= cybeastMaxLevel) {
             levelUpButton.setAttribute("hidden", "");
         } else {
             levelUpButton.textContent = "Feed";
