@@ -28,7 +28,7 @@ export class CybeastsManager {
      * @returns The current level of the Cybeast, or -1 if no Cybeast was found
      */
     getCybeastLevel(cybeastId) {
-        if (!this.#cybeasts[cybeastId]) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return -1;
         }
 
@@ -41,7 +41,7 @@ export class CybeastsManager {
      * @returns The current Stage of the Cybeast, or -1 if no Cybeast was found
      */
     getCybeastStage(cybeastId) {
-        if (!this.#cybeasts[cybeastId]) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return -1;
         }
 
@@ -54,11 +54,24 @@ export class CybeastsManager {
      * @returns The current Element of the Cybeast, or null if no Cybeast was found
      */
     getCybeastElement(cybeastId) {
-        if (!this.#cybeasts[cybeastId]) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return null;
         }
 
         return CYBEASTS[cybeastId].ELEMENT;
+    }
+
+    /**
+     * Get all the Experience requirements for the specified Cybeast to level up
+     * @param {String} cybeastId the ID of the Cybeast to get the Experience for
+     * @returns null if the Cybeast is invalid, the array of Resources experience required to level up otherwise
+     */
+    getCybeastExpLeft(cybeastId) {
+        if (this.#cybeasts[cybeastId] === undefined) {
+            return null;
+        }
+
+        return this.#cybeasts[cybeastId].getRequiredExp();
     }
 
     /**
@@ -67,12 +80,12 @@ export class CybeastsManager {
      * @param {String} resourceId the ID of the Resource to check
      * @returns null if the Cybeast or Resource were invalid, the amount of experience otherwise
      */
-    getCybeastExperienceLeft(cybeastId, resourceId) {
-        if (!this.#cybeasts[cybeastId]) {
+    getCybeastResourceExpLeft(cybeastId, resourceId) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return null;
         }
 
-        return this.#cybeasts[cybeastId].getRequiredExp(resourceId);
+        return this.#cybeasts[cybeastId].getRequiredResourceExp(resourceId);
     }
 
     /**
@@ -81,7 +94,7 @@ export class CybeastsManager {
      * @returns -1 if the Cybeast is invalid, the Cybeast's max level otherwise
      */
     getCybeastMaxLevel(cybeastID) {
-        if (!this.#cybeasts[cybeastID]) {
+        if (this.#cybeasts[cybeastID] === undefined) {
             return -1;
         }
 
@@ -94,7 +107,7 @@ export class CybeastsManager {
      * @returns -1 if the Cybeast is invalid, the Cybeast's max Stage otherwise
      */
     getCybeastMaxStage(cybeastID) {
-        if (!this.#cybeasts[cybeastID]) {
+        if (this.#cybeasts[cybeastID] === undefined) {
             return -1;
         }
         
@@ -133,7 +146,7 @@ export class CybeastsManager {
      * @returns the requirements to increase the Stage of the Cybeast, with format {TYPE: string (ID_STRINGS), TARGET_CYBEAST: cybeastID, DISPLAY_NAME: string, AMOUNT: number}
     */
     getNextStageRequirements(cybeastId) {
-        if (!this.#cybeasts[cybeastId]) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return null;
         }
 
@@ -146,11 +159,24 @@ export class CybeastsManager {
      * @returns the cost to increase the Stage of the Cybeast, with format [[{RESOURCE: resourceID, AMOUNT: number}]]
     */
     getNextStageCost(cybeastId) {
-        if (!this.#cybeasts[cybeastId]) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return null;
         }
 
         return this.#cybeastsData.getStageUpgradeCosts(cybeastId, this.#cybeasts[cybeastId].getStage());
+    }
+
+    /**
+     * Get the array of the Resource(s) this Cybeast must be fed to level up
+     * @param {String} cybeastID the ID of the Cybeast to obtain the feed Resources for
+     * @returns an empty array if the Cybeast is invalid, the array of Resources to be fed to the Cybeast otherwise
+     */
+    getCybeastExpResources(cybeastID) {
+        if (this.#cybeasts[cybeastID] === undefined) {
+            return Array(0);
+        }
+
+        return Array.from(CYBEASTS[cybeastID].FEED_RESOURCES);
     }
 
     ////////////////////////////////////////////////
@@ -164,7 +190,7 @@ export class CybeastsManager {
      * @returns false if the Cybeast doesn't exist or the Stage or Level fall outside the expected range, true otherwise
      */
     setCybeastValues(cybeastId, stage, level) {
-        if (!this.#cybeasts[cybeastId] || stage < 0 || level <= 0 || stage > CYBEAST_STAGES[cybeastId].length || level > this.#cybeasts[cybeastId].getMaxLevel()) {
+        if (this.#cybeasts[cybeastId] === undefined || stage < 0 || level <= 0 || stage > CYBEAST_STAGES[cybeastId].length || level > this.#cybeasts[cybeastId].getMaxLevel()) {
             return false;
         }
 
@@ -180,7 +206,7 @@ export class CybeastsManager {
      */
     setCybeastExp(cybeastID, resourceID, amount) {
         // TODO: Account for exp being within the Cybeast's allowed values here?
-        if (!this.#cybeasts[cybeastID]) {
+        if (this.#cybeasts[cybeastID] === undefined) {
             return false;
         }
 
@@ -195,7 +221,7 @@ export class CybeastsManager {
      * @returns false if the Cybeast, Resource or amount is invalid, or the Cybeast is already max level, true otherwise
      */
     increaseCybeastExp(cybeastId, resourceId, amount) {
-        if (!this.#cybeasts[cybeastId] || !this.#cybeasts[cybeastId].increaseExperience(resourceId, amount)) {
+        if (this.#cybeasts[cybeastId] === undefined || !this.#cybeasts[cybeastId].increaseExperience(resourceId, amount)) {
             return false;
         }
 
@@ -205,7 +231,7 @@ export class CybeastsManager {
             return CYBEAST_EXP_FEEDBACK.READY_TO_LEVEL_UP;
         }
 
-        // If this Cybeast's Experienced is already maxed out for the Resource passed in
+        // If this Cybeast's Experience is already maxed out for the Resource passed in
         if (this.#cybeasts[cybeastId].isResourceExperienceMaxed(resourceId)) {
             // Return the appropiate value
             return CYBEAST_EXP_FEEDBACK.RESOURCE_MAXED;
@@ -221,7 +247,7 @@ export class CybeastsManager {
      * @returns false if the Cybeast is invalid, max level, or not ready to Level Up; true otherwise
      */
     levelUpCybeast(cybeastId) {
-        if (!this.#cybeasts[cybeastId]) {
+        if (this.#cybeasts[cybeastId] === undefined) {
             return false;
         }
 

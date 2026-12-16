@@ -300,7 +300,7 @@ export class View {
      * @param {String} imageAlt The alternative text to be shown for the Cybeast's image
      * @param {Array} nextStageReqs An array of objects holding the requirements to unlock/evolve the Cybeast
      */
-    updateCybeastDisplay(cybeastId, cybeastLevel, cybeastMaxLevel, cybeastStage, cybeastMaxStage, imageName, imageAlt, nextStageReqs) {
+    updateCybeastDisplay(cybeastId, cybeastLevel, cybeastMaxLevel, cybeastStage, cybeastMaxStage, imageName, imageAlt, nextStageReqs, currExpRequired) {
         // Grab a reference to all the visual parts of the Cybeast that will be updated
         let cybeastDiv = this.#cybeastsDivs[cybeastId];
         let cybeastNameElement = cybeastDiv.querySelector("h2[name='cybeast-name']");
@@ -308,7 +308,7 @@ export class View {
         let cybeastStageElement = cybeastDiv.querySelector("[name='cybeast-stage']");
         let cybeastImageElement = cybeastDiv.querySelector("img");
         let unlockEvolveButton = cybeastDiv.querySelector("button[name='evolve-button']");
-        let levelUpButton = cybeastDiv.querySelector("button[name='feed-button']");
+        let feedButtons = cybeastDiv.querySelectorAll("button[name='feed-button']");
 
         // If the Cybeast's Stage is bigger than 0, then it was unlocked; show all its information
         if (cybeastStage > 0) {
@@ -340,13 +340,22 @@ export class View {
             unlockEvolveButton.removeAttribute("hidden");
         }
 
-        // Hide the Feed button if the Cybeast hasn't been unlocked or it's already at the maximum Level
-        if (cybeastStage < 1 || cybeastLevel >= cybeastMaxLevel) {
-            levelUpButton.setAttribute("hidden", "");
-        } else {
-            levelUpButton.textContent = "Feed";
-            levelUpButton.removeAttribute("hidden");
-        }
+        Array.from(feedButtons).forEach(feedButton => {
+            // Hide the Feed button if the Cybeast hasn't been unlocked or it's already at the maximum Level
+            if (cybeastStage < 1 || cybeastLevel >= cybeastMaxLevel) {
+                feedButton.setAttribute("hidden", "");
+            // Show and activate the Feed button if the Cybeast still needs to be fed this Resource to level up
+            } else if (currExpRequired[feedButton.dataset.resource] > 0) {
+                feedButton.removeAttribute("hidden");
+                feedButton.removeAttribute("disabled");
+            // The Cybeast has already been fed enough of this Resource to level up, deactivate the Feed button until it does so
+            } else {
+                feedButton.setAttribute("disabled", "");
+            }
+
+            // Show the experience left for the specified Resource
+            feedButton.textContent = "Feed " + RESOURCES[feedButton.dataset.resource].DISPLAY_NAME + " - " + currExpRequired[feedButton.dataset.resource];
+        });
 
         // Update the displays for the Unlock/Evolution, if they exist
         if (nextStageReqs) {

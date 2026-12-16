@@ -7,15 +7,15 @@ export class Cybeast {
     // The experience will be stored as an object of Resource requirements. Each Resource will have a number that corresponds to the amount of "experience" required before the Cybeast is maxed out. Once it reaches 0 in every Resource, the Cybeast will automatically level up.
     #experience;
 
-    constructor(_cybeastId) {
-        this.#cybeastId = _cybeastId;
+    constructor(cybeastId) {
+        this.#cybeastId = cybeastId;
         this.#stage = 0;
         this.#level = 1;
         this.#experience = {};
 
         // Initialize the experience for each of this Cybeast's feed Resource
-        Array.from(CYBEASTS[_cybeastId].FEED_RESOURCES).forEach(resource => {
-            this.#experience[resource] = CYBEASTS_LEVELS[_cybeastId][ID_STRINGS.COST][this.#level - 1];
+        Array.from(CYBEASTS[cybeastId].FEED_RESOURCES).forEach(resource => {
+            this.#experience[resource] = CYBEASTS_LEVELS[cybeastId][ID_STRINGS.COST][this.#level - 1];
         });
     }
 
@@ -24,17 +24,19 @@ export class Cybeast {
     ////////////////////////////////////////////////
     getStage() { return this.#stage; }
     getLevel() { return this.#level; }
+    getRequiredExp() { return this.#experience; }
+
     /**
      * Get the experience required to level up for the specified Resource
-     * @param {String} _resourceId the ID of the Resource to check the experience for
+     * @param {String} resourceId the ID of the Resource to check the experience for
      * @returns null if the Resource is invalid, the amount of experience left to level up otherwise
      */
-    getRequiredExp(_resourceId) {
-        if (!this.#experience[_resourceId]) {
+    getRequiredResourceExp(resourceId) {
+        if (this.#experience[resourceId] === undefined) {
             return null;
         }
 
-        return this.#experience[_resourceId];
+        return this.#experience[resourceId];
     }
 
     getImageName = () => { return CYBEASTS[this.#cybeastId].DISPLAY_NAME + this.#stage; }
@@ -43,28 +45,28 @@ export class Cybeast {
     ////////////////////////////////////////////////
     // SETTERS
     ////////////////////////////////////////////////
-    setStage(_stage) {
-        if (_stage < 0 || _stage >= CYBEASTS[this.#cybeastId].length) {
+    setStage(stage) {
+        if (stage < 0 || stage >= CYBEASTS[this.#cybeastId].length) {
             return false;
         }
 
-        this.#stage = _stage;
+        this.#stage = stage;
 
         return true;
     }
 
     /**
      * Sets the experience for the specified Resource to the amount received
-     * @param {String} _resourceId the ID of the Resource experience to set
-     * @param {Number} _amount the amount to set the experience to
+     * @param {String} resourceId the ID of the Resource experience to set
+     * @param {Number} amount the amount to set the experience to
      * @returns false if the Resource or amount are invalid, true otherwise
      */
-    setExperienceRequired(_resourceId, _amount) {
-        if (!this.#experience[_resourceId] || _amount < -1) {
+    setExperienceRequired(resourceId, amount) {
+        if (this.#experience[resourceId] === undefined || isNaN(amount)) {
             return false;
         }
 
-        this.#experience[_resourceId] = _amount;
+        this.#experience[resourceId] = amount;
 
         return true;
     }
@@ -105,16 +107,16 @@ export class Cybeast {
 
     /**
      * Increase the experience for the specified Resource
-     * @param {String} _resourceId the Resource to increase the experience for
-     * @param {Number} _amount the amount to increase the experience by
+     * @param {String} resourceId the Resource to increase the experience for
+     * @param {Number} amount the amount to increase the experience by
      * @returns false if the Cybeast is max level or the Resource or amount are invalid, true otherwise
      */
-    increaseExperience(_resourceId, _amount = 1) {
-        if (_amount <= 0 || this.#level === this.getMaxLevel() || !this.#experience[_resourceId]) {
+    increaseExperience(resourceId, amount = 1) {
+        if (amount <= 0 || this.#level === this.getMaxLevel() || this.#experience[resourceId] === undefined) {
             return false;
         }
 
-        return this.setExperienceRequired(_resourceId, Math.max(this.#experience[_resourceId] - _amount, 0));
+        return this.setExperienceRequired(resourceId, this.#experience[resourceId] - amount);
     }
 
     /**
@@ -143,7 +145,7 @@ export class Cybeast {
      * @returns true if the Resource is valid and its experience for the current level is maxed, false otherwise
      */
     isResourceExperienceMaxed(resourceId) {
-        if (!this.#experience[resourceId]) {
+        if (this.#experience[resourceId] === undefined) {
             return false;
         }
 

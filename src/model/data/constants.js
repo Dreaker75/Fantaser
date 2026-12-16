@@ -2,6 +2,10 @@
 // Magic Numbers
 // The maximum number of different items requested at once to level up, craft items, etc
 export const MAX_NUM_ITEM_REQS = 10;
+// Initial wait time beofre the feed function is called again, in milliseconds
+export const DEFAULT_FEED_TIMEOUT = 250;
+// Initial amount of food that will be fed to a Cybeast when the feed function is called
+export const DEFAULT_FEED_AMOUNT = 1;
 
 ////////////////////////////////////////////////
 // Special Strings

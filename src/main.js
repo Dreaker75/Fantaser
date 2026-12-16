@@ -67,7 +67,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.getElementById("cybeasts-list-div").querySelectorAll("button[name='feed-button']").forEach(button => {
-        controller.setUpFeedingCybeast(button, button.closest(".cybeast-div").dataset.cybeast);
+        // Set up this button's behavior for its click, passing the tied in Cybeast and Resource
+        controller.setUpFeedingCybeast(button, button.closest(".cybeast-div").dataset.cybeast, button.dataset.resource);
     });
 
     document.getElementById("modal-button-check-successful").addEventListener("click", controller.handleModalSuccessButton);

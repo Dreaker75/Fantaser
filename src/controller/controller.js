@@ -1,4 +1,4 @@
-import { MENUS, RESOURCES, MAX_NUM_ITEM_REQS, CRAFTS, CYBEASTS, ID_STRINGS, CYBEAST_EXP_FEEDBACK } from "../model/data/constants.js";
+import { MENUS, RESOURCES, MAX_NUM_ITEM_REQS, CRAFTS, CYBEASTS, ID_STRINGS, CYBEAST_EXP_FEEDBACK, DEFAULT_FEED_TIMEOUT, DEFAULT_FEED_AMOUNT } from "../model/data/constants.js";
 import { PlayerManager } from "../model/managers/player_manager.js";
 import { View } from "../view/view.js";
 import { RiftsManager } from "../model/managers/rifts_manager.js";
@@ -29,6 +29,7 @@ export class Controller {
     #resourceGenerationTemplate;
     #resourceCraftTemplate;
     #cybeastTemplate;
+    #cybeastFeedButtonTemplate;
     //#endregion
 
     // Data Variables
@@ -40,8 +41,12 @@ export class Controller {
     // Boolean to know if the player is trying to delete their progress
     #isDeleteSaveModalOpen;
 
+    // Events
+    #stopFeedingEvent;
+
     constructor() {
         this.#isDeleteSaveModalOpen = false;
+        this.#stopFeedingEvent = new CustomEvent("stopfeeding");
 
         this.#saveManager = new SaveManager();
         this.#playerManager = new PlayerManager(this.#saveManager.getSavedPlayerLevel());
@@ -103,6 +108,7 @@ export class Controller {
         this.#resourceCraftTemplate = document.getElementById("resource-craft-template");
 
         this.#cybeastTemplate = document.getElementById("cybeast-template");
+        this.#cybeastFeedButtonTemplate = document.getElementById("feed-button-template");
 
         this.#initializeResourceCheckModal();
         this.#initializePlayerMenu();
@@ -320,22 +326,17 @@ export class Controller {
     /**
      * Sets up the behavior for the Cybeast feeding, including the button's mousedown, mouseup and mouseout events
      * @param {HTMLButtonElement} button the Button that will feed the Cybeast
-     * @param {String} _cybeastId the Cybeast that will be fed
+     * @param {String} cybeastId the Cybeast that will be fed
+     * @param {String} resourceBeingFed the ID of the Resource to be fed to the Cybeast
      */
-    setUpFeedingCybeast = (button, _cybeastId) => {
-        let currCybeast = _cybeastId;
-        let cybeastElement = this.#cybeastsManager.getCybeastElement(currCybeast);
-        // Obtain the Resource that is being fed to the Cybeast
-        // TODO: Will need to account for Cybeasts that can take multiple Resources, like the Rainbow Dragon
-        let resourceBeingFed = this.#playerManager.getResourceFromElement(cybeastElement);
+    setUpFeedingCybeast = (button, cybeastId, resourceBeingFed) => {
+        // Store the controller in a specific variable so we can call it inside the addEventListener calls
+        let _controller = this;
 
-        // Initial wait time beofre the feed function is called again, in milliseconds
-        const DEFAULT_TIMEOUT = 1000;
-        // Initial amount of food that will be fed to a Cybeast when the feed function is called
-        const DEFAULT_FEED_AMOUNT = 1;
-
-        let timeoutFunc;
-        let timeoutInMs = DEFAULT_TIMEOUT;
+        // Boolean to know if the controller has issued a "Stop Feeding" command.
+        let stopFeeding = false;
+        let timeoutFunc = null;
+        let timeoutInMs = DEFAULT_FEED_TIMEOUT;
         let amountToFeed = DEFAULT_FEED_AMOUNT;
         
         /**
@@ -343,6 +344,11 @@ export class Controller {
          * @returns if the amount being fed is 0
          */
         let startFeedingCybeast = () => {
+            // This value will be true only when called from an event outside this button's mouseup or mouseout. Don't execute this code anymore until it becomes false again
+            if (stopFeeding) {
+                return;
+            }
+
             // If the function is trying to feed more Resources than the player has
             if (amountToFeed > this.#playerManager.getResourceAmount(resourceBeingFed)) {
                 // Set the amount to feed to the player's current amount
@@ -350,19 +356,19 @@ export class Controller {
             }
 
             // If the player doesn't have any more resources to feed the Cybeast
-            if (amountToFeed === 0) {
+            if (amountToFeed === 0 || this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceBeingFed) <= 0) {
                 // Exit the function
-                // TODO: Stop the feed behavior here?
                 return;
             }
 
             // Call the feed function with the corresponding values
-            this.#feedElementalCybeast(currCybeast, resourceBeingFed, amountToFeed);
+            this.#feedCybeast(cybeastId, resourceBeingFed, amountToFeed);
 
             // Start the next loop of the feeding function and store it to be able to clear it if necessary
             timeoutFunc = setTimeout(startFeedingCybeast, timeoutInMs);
+
             // Modify the timeout and amountToFeed so it starts off slow but increases in speed the longer the button is held down. Values are picked arbitrarily so it looks good.
-            if (timeoutInMs === DEFAULT_TIMEOUT) {
+            if (timeoutInMs === DEFAULT_FEED_TIMEOUT) {
                 timeoutInMs = 10;
             }
             else if (timeoutInMs > 20) {
@@ -376,25 +382,52 @@ export class Controller {
 
         // Set up the mousedown, mouseup and mouseout events
         button.addEventListener("mousedown", () => {
+            // The player is trying to feed a new Resource to the Cybeast, clear the stopFeeding variable
+            stopFeeding = false;
             // When the button is pressed, start running the feeding behavior
             startFeedingCybeast();
         });
 
         button.addEventListener("mouseup", () => {
-            // Stop the next function from running
-            clearTimeout(timeoutFunc);
-            // Reset the values to their defaults
-            timeoutInMs = DEFAULT_TIMEOUT;
-            amountToFeed = DEFAULT_FEED_AMOUNT;
-            // Run any necessary code after the feeding has stopped
-            this.#stopFeedingCybeast(_cybeastId, resourceBeingFed);
+            // If there is no timeoutFunc stored, this button doesn't need to do anything on a mouseup event
+            if (timeoutFunc === null) {
+                return;
+            }
+
+            button.dispatchEvent(this.#stopFeedingEvent);
         });
 
         button.addEventListener("mouseout", () => {
+            // If there is no timeoutFunc stored, this button doesn't need to do anything on a mouseout event
+            if (timeoutFunc === null) {
+                return;
+            }
+
+            button.dispatchEvent(this.#stopFeedingEvent);
+        });
+
+        // Event to handle the behaviors when the feeding stops. Needs to be an event because Controller needs to call this too, whenever the Player runs out of the Resource they were feeding and they're still holding down on the Button.
+        button.addEventListener("stopfeeding", function () {
+            // NOTE: This checks to see if there is an active function in this button. This works because only 1 button can be assigned a function at a time, but it might be best to receive a Resource to check too, for more security
+            if (timeoutFunc === null) {
+                return;
+            }
+
+            // In case this comes from outside the button, set to true so if it's still being held it doesn't continue to feed the Cybeast
+            stopFeeding = true;
+
+            // Stop the next function from running
             clearTimeout(timeoutFunc);
-            timeoutInMs = DEFAULT_TIMEOUT;
+
+            // Set the function to null for easier handling
+            timeoutFunc = null;
+
+            // Reset the values to their defaults
+            timeoutInMs = DEFAULT_FEED_TIMEOUT;
             amountToFeed = DEFAULT_FEED_AMOUNT;
-            this.#stopFeedingCybeast(_cybeastId, resourceBeingFed);
+
+            // Run any necessary code after the feeding has stopped
+            _controller.#stopFeedingCybeast(cybeastId, resourceBeingFed);
         });
     }
 
@@ -725,6 +758,22 @@ export class Controller {
                 currCybeastReqsDiv.appendChild(currCybeastReqDisplay);
             }
 
+            // Obtain the div where to add the buttons to feed this Cybeast
+            let currCybeastFeedButtonsDiv = currCybeast.querySelector(".feed-buttons-div");
+            // Obtain the Resources this Cybeast can be fed
+            let feedResources = this.#cybeastsManager.getCybeastExpResources(cybeast.ID);
+
+            feedResources.forEach(resource => {
+                // Clone a new feed button
+                let newFeedButton = this.#cybeastFeedButtonTemplate.content.cloneNode(true);
+                
+                // Set the Resource ID so the View can access it
+                newFeedButton.querySelector("button[name='feed-button']").dataset.resource = resource;
+
+                // Add it to the Cybeast's feed buttons div
+                currCybeastFeedButtonsDiv.appendChild(newFeedButton);
+            });
+
             // Add the new Cybeast created to the Cybeasts' div
             cybeastsListDiv.appendChild(currCybeast);
         });
@@ -770,7 +819,7 @@ export class Controller {
             });
 
             // Update the display information for this specific Cybeast
-            this.#view.updateCybeastDisplay(cybeast.ID, this.#cybeastsManager.getCybeastLevel(cybeast.ID), this.#cybeastsManager.getCybeastMaxLevel(cybeast.ID), this.#cybeastsManager.getCybeastStage(cybeast.ID), this.#cybeastsManager.getCybeastMaxStage(cybeast.ID), this.#cybeastsManager.getCybeastImageName(cybeast.ID), this.#cybeastsManager.getCybeastImageAlt(cybeast.ID), nextStageReqs);
+            this.#view.updateCybeastDisplay(cybeast.ID, this.#cybeastsManager.getCybeastLevel(cybeast.ID), this.#cybeastsManager.getCybeastMaxLevel(cybeast.ID), this.#cybeastsManager.getCybeastStage(cybeast.ID), this.#cybeastsManager.getCybeastMaxStage(cybeast.ID), this.#cybeastsManager.getCybeastImageName(cybeast.ID), this.#cybeastsManager.getCybeastImageAlt(cybeast.ID), nextStageReqs, this.#cybeastsManager.getCybeastExpLeft(cybeast.ID));
         });
     }
 
@@ -1006,38 +1055,72 @@ export class Controller {
 
     /**
      * Feed the Cybeast the specified amount of the Resource and update values accordingly afterwards
-     * @param {String} _cybeastId the Cybeast being fed
-     * @param {String} _resourceId the Resource being fed to the Cybeast
-     * @param {Number} _resourceAmount how much of said Resource is being fed
+     * @param {String} cybeastId the Cybeast being fed
+     * @param {String} resourceId the Resource being fed to the Cybeast
+     * @param {Number} resourceAmount how much of said Resource is being fed
      */
-    #feedElementalCybeast = (_cybeastId, _resourceId, _resourceAmount) => {
+    #feedCybeast = (cybeastId, resourceId, resourceAmount) => {
+        // If the Cybeast needs less exp than the amount of the Player is trying to use AND it's either the Cybeast's last level OR the Cybeast has more Resources to fill before levelling up, make sure the player only uses as much Resource as they have
+
+        if (resourceAmount > this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId)) {
+            // If the Cybeast is 1 level away from max level, the amount needs to be capped if it's too big regardless
+            let capAmountToSpend = this.#cybeastsManager.getCybeastLevel(cybeastId) === this.#cybeastsManager.getCybeastMaxLevel(cybeastId) - 1;
+            
+            // If the Cybeast isn't 1 level away from max level, and has more than 1 Resource requirement
+            if (!capAmountToSpend && this.#cybeastsManager.getCybeastExpResources(cybeastId).length > 1) {
+                let resourcesToFeed = this.#cybeastsManager.getCybeastExpResources(cybeastId);
+                
+                Array.from(resourcesToFeed).forEach(resourceToFeed => {
+                    // If any of the other Resources needs to be filled to level up, then don't feed more than the amount left for the current resource
+                    if (resourceToFeed !== resourceId && this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceToFeed) > 0) {
+                        capAmountToSpend = true;
+                    }
+                });
+            }
+            
+            if (capAmountToSpend) {
+                // Only feed enough of the resource for the Cybeast to reach 0 experience needed
+                resourceAmount = Math.min(resourceAmount, this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId));
+            }
+        }
+
         // Increase the Cybeast's experience for the specific Resource
-        switch (this.#cybeastsManager.increaseCybeastExp(_cybeastId, _resourceId, _resourceAmount)) {
+        switch (this.#cybeastsManager.increaseCybeastExp(cybeastId, resourceId, resourceAmount)) {
             // After feeding the Cybeast the specified amount, it gained enough Experience to level up
             case CYBEAST_EXP_FEEDBACK.READY_TO_LEVEL_UP:
                 // TODO: Play the Level Up animations and sound effects
+
                 // Level up the current Cybeast
-                if (!this.#cybeastsManager.levelUpCybeast(_cybeastId)) {
+                if (!this.#cybeastsManager.levelUpCybeast(cybeastId)) {
                     // TODO: There was an error when trying to level up the Cybeast, handle it
                 } else {
                     // Save the new Cybeast level
-                    this.#saveManager.saveCybeastLevel(_cybeastId, this.#cybeastsManager.getCybeastLevel(_cybeastId));
+                    this.#saveManager.saveCybeastLevel(cybeastId, this.#cybeastsManager.getCybeastLevel(cybeastId));
+
+                    let expRequired = this.#cybeastsManager.getCybeastExpLeft(cybeastId);
+
+                    // Save the new Cybeast's Experience requirements
+                    Array.from(Object.keys(expRequired)).forEach(resource => {
+                        this.#saveManager.saveCybeastExperience(cybeastId, resource, expRequired[resource]);
+                    });
                 }
-                // Update the display with the new value
-                this.#updateCybeastsMenu();
                 break;
-            // TODO: Rainbow Dragon behavior, will be added later
             case CYBEAST_EXP_FEEDBACK.RESOURCE_MAXED:
-                // TODO: Lock the feed or resource button.
-                // TODO: Also lock the button if the player is out of that resource
+                // TODO: Also lock the button if the player is out of that resource?
+
+                // This Resource's experience has been maxed out on the current level, stop the feeding behavior
+                document.dispatchEvent(this.#stopFeedingEvent);
                 break;
         }
 
+        // Update the display with the new values
+        this.#updateCybeastsMenu();
+
         // Reduce the Player's Resource count by X
-        this.#playerManager.removeResourceAmount(_resourceId, _resourceAmount);
+        this.#playerManager.removeResourceAmount(resourceId, resourceAmount);
 
         // Update the Resource display since the Cybeasts can be fed Tier 1 Resources
-        this.#view.updateResourceDisplay(_resourceId, this.#playerManager.getResourceAmount(_resourceId), this.#playerManager.isResourceFull(_resourceId));
+        this.#view.updateResourceDisplay(resourceId, this.#playerManager.getResourceAmount(resourceId), this.#playerManager.isResourceFull(resourceId));
     }
 
     /**
@@ -1045,13 +1128,12 @@ export class Controller {
      * @param {String} cybeastId the ID of the Cybeast being fed
      * @param {String} resourceId the ID of the Resource being fed
      */
-    // TODO: This is being called even when feeding 0 essence, should be "fixed" once feed button is locked, but might be good to prevent this being called to save on savemanager calls
     #stopFeedingCybeast = (cybeastId, resourceId) => {
         // Save the new resource amount
         this.#saveManager.saveResourceAmount(resourceId, this.#playerManager.getResourceAmount(resourceId));
 
         // Obtain how much experience the Cybeast needs to reach the next level
-        let experienceLeft = this.#cybeastsManager.getCybeastExperienceLeft(cybeastId, resourceId);
+        let experienceLeft = this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId);
 
         // If a valid value was returned, save it
         if (experienceLeft !== null) {
