@@ -101,12 +101,17 @@ export class CybeastsData {
      * Get the requirements to reach the Cybeast's next Stage
      * @param {String} _cybeastId The ID of the Cybeast requested
      * @param {Number} _stage The Cybeast's Stage to check the requirements of
-     * @returns null if _stage isn't a valid number or is already max, an Array of requirement objects for the current Stage otherwise
+     * @returns null if _stage isn't a valid number, an empty object if the stage is already max, or an Array of requirement objects for the current Stage otherwise
      */
     getStageRequirements = (_cybeastId, _stage) => {
-        // Stage is not a valid number or is already at max
-        if (_stage < 0 || _stage >= CYBEAST_STAGES[_cybeastId].length) {
+        // Stage is not a valid number
+        if (_stage < 0 || _stage > CYBEAST_STAGES[_cybeastId].length) {
             return null;
+        }
+
+        // The Cybeast is already fully evolved
+        if (_stage === CYBEAST_STAGES[_cybeastId].length) {
+            return {};
         }
 
         // Grab the base requirements for next Stage

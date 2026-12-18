@@ -1,21 +1,29 @@
-import { CAPACITY, MAX_PLAYER_LEVEL, PLAYER_LEVEL_UP_REQS, RESOURCES } from "../data/constants.js";
+import { BASE_BOOST, CAPACITY, ELEMENTS, MAX_PLAYER_LEVEL, PLAYER_LEVEL_UP_REQS, RESOURCES } from "../data/constants.js";
 import { Resource } from "../entities/resource.js";
 
 export class PlayerManager {
     #level = 1;
     #resources = {};
+    #elementBoosts = {};
+    // The Rainbow boost applies to every Element, not just Rainbow, so keep it as a separate variable as well (It's still stored on elementBoosts for consistency)
+    #genericBoost;
 
     /**
-     * @param {Number | null} _playerLevel The saved player level, or null if no previous data exists
+     * @param {Number | null} playerLevel The saved player level, or null if no previous data exists
      */
-    constructor(_playerLevel) {
+    constructor(playerLevel) {
         // If a valid player level was received, set it as the Player's Level. Otherwise leave it as the default of 1
-        if (_playerLevel && _playerLevel > 1 && _playerLevel <= MAX_PLAYER_LEVEL) {
-            this.#level = _playerLevel;
+        if (playerLevel && playerLevel > 1 && playerLevel <= MAX_PLAYER_LEVEL) {
+            this.#level = playerLevel;
+
+            Array.from(Object.values(ELEMENTS)).forEach(elementData => {
+                this.#elementBoosts[elementData.ID] = BASE_BOOST;
+            });
+
+            this.#genericBoost = BASE_BOOST;
         }
 
         Array.from(Object.values(RESOURCES)).forEach(resource => {
-            // TODO: Take into account storage buffs after save file is implemented
             this.#resources[resource.ID] = new Resource(resource.ID, CAPACITY[resource.ID][this.#level - 1]);
         });
     }
@@ -89,7 +97,7 @@ export class PlayerManager {
 
         // Obtain the requirements for the current level to level up from the Constants file
         let reqsInfo = structuredClone(PLAYER_LEVEL_UP_REQS[this.#level - 1]);
-        
+
         // Add extra information to each requirement
         Array.from(reqsInfo).forEach(req => {
             // Add the amount of this resource the Player currently has
@@ -116,5 +124,60 @@ export class PlayerManager {
                 this.#resources[resource.ID].setCapacity(CAPACITY[resource.ID][this.#level - 1]);
             });
         }
+    }
+
+    /**
+     * Update the Element's boost and its Storage
+     * @param {String} elementID the ID of the Element to update the boost for
+     * @param {Number} newBoostIncrease the new increase in boost (starting from BASE_BOOST)
+     * @returns false if there is no boost assigned to that Element or the boost increase is invalid, true otherwise
+     */
+    updateElementalBoost(elementID, newBoostIncrease) {
+        if (this.#elementBoosts[elementID] === undefined || isNaN(newBoostIncrease) || newBoostIncrease < 0) {
+            return false;
+        }
+
+        // Rainbow boost increases everything, not just Rainbow
+        if (elementID === ELEMENTS.RAINBOW.ID) {
+            this.#genericBoost = BASE_BOOST + newBoostIncrease;
+        } else {
+            this.#elementBoosts[elementID] = BASE_BOOST + newBoostIncrease;
+        }
+
+        // Update the Storage capacities for all affected Resources
+        Array.from(Object.values(RESOURCES)).forEach(resourceData => {
+            // If the Element updated was Rainbow, or the current Resource is of that Element
+            if (elementID === ELEMENTS.RAINBOW.ID || elementID === resourceData.ELEMENT) {
+                // Update the Storage for the Resource
+                // NOTE: The Boost is stored in a 1000:1 scale to avoid floating point as much as possible. When applying boosts, the elemental boosts and the generic boost are multiplicative, so divide the final result by BASE_BOOST to the power of 2 to convert them into their true values
+                this.#resources[resourceData.ID].setCapacity(Math.round(CAPACITY[resourceData.ID][this.#level - 1] * this.#elementBoosts[resourceData.ELEMENT] * this.#genericBoost / (BASE_BOOST ** 2)));
+            }
+        });
+
+        return true;
+    }
+
+    /**
+     * Updates every Element's boost with the new ones passed in (Rainbow Element increases the generic boost instead)
+     * @param {Object} newBoostsIncrease an object holding the boost increases for every Element
+     * @returns false if there was an error updating any of the existing Element's boosts, true otherwise
+     */
+    updateElementalBoosts(newBoostsIncrease) {
+        let finishedSuccessfully = true;
+
+        Array.from(Object.values(ELEMENTS)).forEach(elementData => {
+            // If this Element doesn't have an associated boost, ignore it
+            if (newBoostsIncrease[elementData.ID] !== undefined) {
+                // Update this Element's boost
+                if (!this.updateElementalBoost(elementData.ID, newBoostsIncrease[elementData.ID])) {
+                    // There was an error trying to update this Element's boost
+                    // TODO: Currently this isn't handled in any way, figure out what to do with this information
+                    // NOTE: The error doesn't keep track of what Elements produced an error, this might be relevant information to return
+                    finishedSuccessfully = false;
+                }
+            }
+        });
+
+        return finishedSuccessfully;
     }
 }

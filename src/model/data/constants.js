@@ -6,6 +6,8 @@ export const MAX_NUM_ITEM_REQS = 10;
 export const DEFAULT_FEED_TIMEOUT = 250;
 // Initial amount of food that will be fed to a Cybeast when the feed function is called
 export const DEFAULT_FEED_AMOUNT = 1;
+// The default boost for Resource generation and storage, equivalent to x1.0
+export const BASE_BOOST = 1000;
 
 ////////////////////////////////////////////////
 // Special Strings
@@ -345,17 +347,17 @@ export const CYBEASTS = {
         ELEMENT: ELEMENTS.WATER.ID,
         FEED_RESOURCES: [RESOURCES.WATER_ESSENCE.ID],
     },
-    EAGLE: {
-        ID: "EAGLE",
-        DISPLAY_NAME: "Eagle",
-        ELEMENT: ELEMENTS.WIND.ID,
-        FEED_RESOURCES: [RESOURCES.WIND_ESSENCE.ID],
-    },
     ANKYLOSAURUS: {
         ID: "ANKYLOSAURUS",
         DISPLAY_NAME: "Ankylosaurus",
         ELEMENT: ELEMENTS.EARTH.ID,
         FEED_RESOURCES: [RESOURCES.EARTH_ESSENCE.ID],
+    },
+    EAGLE: {
+        ID: "EAGLE",
+        DISPLAY_NAME: "Eagle",
+        ELEMENT: ELEMENTS.WIND.ID,
+        FEED_RESOURCES: [RESOURCES.WIND_ESSENCE.ID],
     },
     KIRIN: {
         ID: "KIRIN",
@@ -459,7 +461,7 @@ CYBEAST_STAGES[CYBEASTS.DARK_SPIRIT.ID] = [
         CYBEAST_LEVEL: 11,
     },
     {
-        BOOST: 115,
+        BOOST: 150,
         RIFT_LEVEL: 50,
         CYBEAST_LEVEL: 15,
     },

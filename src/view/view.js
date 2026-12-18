@@ -361,7 +361,8 @@ export class View {
         if (nextStageReqs) {
             let reqsFulfilled = true;
             let reqsDisplayDivs = cybeastDiv.querySelectorAll(".generic-requirement-div");
-            let lastIndex;
+            // -1 so it becomes 0 if the Cybeast is already fully evolved
+            let lastIndex = -1;
 
             Array.from(Object.values(nextStageReqs)).forEach((req, index) => {
                 // Keep track of the last requirement display used

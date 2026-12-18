@@ -53,22 +53,6 @@ export class Controller {
         this.#riftsManager = new RiftsManager();
         this.#cybeastsManager = new CybeastsManager();
 
-        // Loop each Resource to update Rift Levels and Resource amounts with their saved values, if they exist
-        Array.from(Object.values(RESOURCES)).forEach(resource => {
-            let level = this.#saveManager.getSavedRiftLevel(resource.ID);
-
-            // If the level obtained was different than 0 (0 is for locked rifts or Resources not tied to one)
-            if (level) {
-                this.#riftsManager.updateRiftLevel(resource.ID, level);
-            }
-
-            let amount = this.#saveManager.getSavedResourceAmount(resource.ID);
-            // If the amount for this Resource is 0, there's no need to update it
-            if (amount) {
-                this.#playerManager.setResourceAmount(resource.ID, amount);
-            }
-        });
-
         // Loop each Cybeast to update Level, Stages and Experience amounts with their saved values, if they exist
         Array.from(Object.values(CYBEASTS)).forEach(cybeast => {
             let stage = this.#saveManager.getSavedCybeastStage(cybeast.ID);
@@ -87,6 +71,25 @@ export class Controller {
                     this.#cybeastsManager.setCybeastExp(cybeast.ID, resource.ID, exp);
                 }
             });
+        });
+
+        // Update the Player Storage before loading the Resources, so it grabs the full amounts
+        this.#playerManager.updateElementalBoosts(this.#cybeastsManager.getCybeastBoostsIncrease());
+
+        // Loop each Resource to update Rift Levels and Resource amounts with their saved values, if they exist
+        Array.from(Object.values(RESOURCES)).forEach(resource => {
+            let level = this.#saveManager.getSavedRiftLevel(resource.ID);
+
+            // If the level obtained was different than 0 (0 is for locked rifts or Resources not tied to one)
+            if (level) {
+                this.#riftsManager.updateRiftLevel(resource.ID, level);
+            }
+
+            let amount = this.#saveManager.getSavedResourceAmount(resource.ID);
+            // If the amount for this Resource is 0, there's no need to update it
+            if (amount) {
+                this.#playerManager.setResourceAmount(resource.ID, amount);
+            }
         });
 
         this.#resourcesCheckModal = document.getElementById("resources-check-modal");
@@ -787,7 +790,7 @@ export class Controller {
             nextStageReqs = this.#cybeastsManager.getNextStageRequirements(cybeast.ID);
 
             // If the requirements were null, there either was an error or the Cybeast is already fully evolved
-            if (!nextStageReqs) {
+            if (nextStageReqs === null) {
                 return;
             }
 
@@ -849,6 +852,18 @@ export class Controller {
 
         // Update the level up modal passing in the Element of the currently selected Rift, its level up requirements, and the amount of each resource the player currently has
         this.#view.updateLevelUpRiftModal(this.#currentRiftSelected, this.#riftsManager.getRiftLevel(this.#currentRiftSelected), nextLevelRequirements);
+    }
+
+    /**
+     * Updates the Player's storage capacities and the corresponding menu's values
+     * @param {String} cybeastID the ID of the Cybeast to update the boost of
+     */
+    #updateElementalBoosts = cybeastID => {
+        // Tell the PlayerManager the boosts have changed
+        this.#playerManager.updateElementalBoost(this.#cybeastsManager.getCybeastElement(cybeastID), this.#cybeastsManager.getCybeastBoostIncrease(cybeastID));
+
+        // Update the values on the Player Menu to account for the new changes
+        this.#view.updatePlayerMenuDisplay(this.#playerManager.getAllResourcesCapacities(), this.#playerManager.getLevel(), this.#playerManager.getNextLevelReqInfo());
     }
 
     /**
@@ -1047,6 +1062,9 @@ export class Controller {
         // Save the new Cybeast's Stage
         this.#saveManager.saveCybeastStage(this.#selectedCybeast, this.#cybeastsManager.getCybeastStage(this.#selectedCybeast));
 
+        // A Cybeast has been unlocked or evolved, update the boosts
+        this.#updateElementalBoosts(this.#selectedCybeast);
+
         // The player will need to fulfill the next Stage's requirement before they can open the modal again, which may be possible, but closing it is safer. This also won't be done nearly as much as a Rift Level up, so it's no nearly as annoying.
         this.#view.closeResourceCheckModal();
 
@@ -1061,7 +1079,6 @@ export class Controller {
      */
     #feedCybeast = (cybeastId, resourceId, resourceAmount) => {
         // If the Cybeast needs less exp than the amount of the Player is trying to use AND it's either the Cybeast's last level OR the Cybeast has more Resources to fill before levelling up, make sure the player only uses as much Resource as they have
-
         if (resourceAmount > this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId)) {
             // If the Cybeast is 1 level away from max level, the amount needs to be capped if it's too big regardless
             let capAmountToSpend = this.#cybeastsManager.getCybeastLevel(cybeastId) === this.#cybeastsManager.getCybeastMaxLevel(cybeastId) - 1;
@@ -1094,6 +1111,9 @@ export class Controller {
                 if (!this.#cybeastsManager.levelUpCybeast(cybeastId)) {
                     // TODO: There was an error when trying to level up the Cybeast, handle it
                 } else {
+                    // A Cybeast has levelled up, update the boosts
+                    this.#updateElementalBoosts(cybeastId);
+
                     // Save the new Cybeast level
                     this.#saveManager.saveCybeastLevel(cybeastId, this.#cybeastsManager.getCybeastLevel(cybeastId));
 

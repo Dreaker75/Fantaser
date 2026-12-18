@@ -1,4 +1,4 @@
-import { CYBEAST_EXP_FEEDBACK, CYBEAST_STAGES, CYBEASTS } from "../data/constants.js";
+import { CYBEAST_EXP_FEEDBACK, CYBEAST_STAGES, CYBEASTS, CYBEASTS_LEVELS, ELEMENTS } from "../data/constants.js";
 import { CybeastsData } from "../data/cybeasts_data.js";
 import { Cybeast } from "../entities/cybeast.js";
 
@@ -54,7 +54,7 @@ export class CybeastsManager {
      * @returns The current Element of the Cybeast, or null if no Cybeast was found
      */
     getCybeastElement(cybeastId) {
-        if (this.#cybeasts[cybeastId] === undefined) {
+        if (CYBEASTS[cybeastId] === undefined) {
             return null;
         }
 
@@ -273,5 +273,66 @@ export class CybeastsManager {
         cybeast.setStage(cybeastStage + 1);
 
         return true;
+    }
+
+    /**
+     * Get the updated boost for the specified Element
+     * @param {String} elementId the ID of the Element to get the boost from
+     * @returns 0 if no boost was found for the Element, the boost otherwise (on a 1000:1 scale)
+     */
+    getElementStorageBoostIncrease(elementId) {
+        let boost = 0;
+        let cybeastFound = false;
+
+        Array.from(Object.values(CYBEASTS)).forEach(cybeastData => {
+            let cybeast = this.#cybeasts[cybeastData.ID];
+
+            // Find the Cybeast that boosts the Element requested
+            if (!cybeastFound && cybeastData.ELEMENT === elementId) {
+                let stage = cybeast.getStage();
+                if (stage > 0 && stage <= cybeast.getMaxStage()) {
+                    // Increase the boost by the Stage boost the Cybeast gives
+                    boost += CYBEAST_STAGES[cybeastData.ID][stage - 1].BOOST;
+
+                    let level = cybeast.getLevel();
+                    if (level > 0 && level <= cybeast.getMaxLevel()) {
+                        // Increase the boost by the Level boost the Cybeast gives
+                        boost += CYBEASTS_LEVELS[cybeastData.ID].BOOST[level - 1];
+                    }
+                }
+            }
+        });
+
+        return boost;
+    }
+
+    /**
+     * Get the boost gained from the Cybeasts for every Element
+     * @returns An object holding the boost for every Element
+     */
+    getCybeastBoostsIncrease() {
+        let boostsIncrease = {};
+        
+        Array.from(Object.values(ELEMENTS)).forEach(elementData => {
+            boostsIncrease[elementData.ID] = this.getElementStorageBoostIncrease(elementData.ID);
+        });
+
+        return boostsIncrease;
+    }
+
+    /**
+     * Get the boost the specified Cybeast is providing to its Element
+     * @param {String} cybeastID the ID of the Cybeast to grab the boosts from
+     * @returns -1 if the Cybeast doesn't exist, the boost for the Cybeast's Element otherwise
+     */
+    getCybeastBoostIncrease(cybeastID) {
+        let elementID = this.getCybeastElement(cybeastID);
+
+        // Check that the Cybeast exists
+        if (elementID === null) {
+            return -1;
+        }
+
+        return this.getElementStorageBoostIncrease(elementID);
     }
 }
