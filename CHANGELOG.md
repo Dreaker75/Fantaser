@@ -15,4 +15,7 @@
  - The player can now craft new resources with the ones they generate, allowing them to level up their Rift or main levels to the maximum
 
 ## 0.5.0
- - The game now saves the player's progress, and they can export and import saves.
+ - The game now saves the player's progress, and they can export and import saves
+
+## 0.6.0
+ - The player can now hatch, level up and evolve Cybeasts, whcih boost the amount of their respective Element's Resources that can be stored

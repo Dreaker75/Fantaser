@@ -337,10 +337,21 @@ export class Controller {
         let _controller = this;
 
         // Boolean to know if the controller has issued a "Stop Feeding" command.
-        let stopFeeding = false;
-        let timeoutFunc = null;
-        let timeoutInMs = DEFAULT_FEED_TIMEOUT;
-        let amountToFeed = DEFAULT_FEED_AMOUNT;
+        let stopFeeding;
+        let timeoutFunc;
+        let timeoutInMs;
+        let amountToFeed;
+
+        /**
+         * Resets the feeding values to their initial states
+         */
+        let clearFeedingValues = () => {
+            stopFeeding = false;
+            clearTimeout(timeoutFunc);
+            timeoutFunc = null;
+            timeoutInMs = DEFAULT_FEED_TIMEOUT;
+            amountToFeed = DEFAULT_FEED_AMOUNT;
+        }
         
         /**
          * Function that feeds the Cybeast every time it's called, handling timeouts and amount fed
@@ -385,8 +396,8 @@ export class Controller {
 
         // Set up the mousedown, mouseup and mouseout events
         button.addEventListener("mousedown", () => {
-            // The player is trying to feed a new Resource to the Cybeast, clear the stopFeeding variable
-            stopFeeding = false;
+            // The player is trying to feed a new Resource to the Cybeast, set the needed variables to their default values
+            clearFeedingValues();
             // When the button is pressed, start running the feeding behavior
             startFeedingCybeast();
         });

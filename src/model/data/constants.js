@@ -13,7 +13,7 @@ export const BASE_BOOST = 1000;
 // Special Strings
 // Used for Elemental Rift's Level Up requirements
 export const GAME_NAME = "Fantaser";
-export const GAME_VERSION = "vX.X.X";
+export const GAME_VERSION = "v0.6.0";
 export const ID_STRINGS = {
     ELEMENTAL: "ELEMENTAL",
     LEVEL: "LEVEL",
