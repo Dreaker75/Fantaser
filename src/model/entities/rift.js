@@ -1,4 +1,5 @@
-import { ELEMENTS, GENERATION, RESOURCES } from "../data/constants.js";
+import { ELEMENTS, GENERATION, RESOURCES_INFO } from "../data/constants.js";
+import { getElementDisplayName, getResourceInformation } from "../helpers/helpers.js";
 
 export class Rift {
     #resourceId;
@@ -7,12 +8,12 @@ export class Rift {
     amountGenerated;
     #elementDisplayName;
 
-    constructor(_resourceId, _level) {
-        this.#resourceId = _resourceId;
-        this.#elementId = RESOURCES[_resourceId].ELEMENT;
-        this.level = _level;
+    constructor(resourceId, level) {
+        this.#resourceId = resourceId;
+        this.#elementId = getResourceInformation(resourceId, RESOURCES_INFO.ELEMENT);
+        this.level = level;
         this.amountGenerated = (this.level >= 1 && this.level < GENERATION[this.#resourceId].length) ? GENERATION[this.#resourceId][this.level - 1] : 0;
-        this.#elementDisplayName = ELEMENTS[this.#elementId].DISPLAY_NAME;
+        this.#elementDisplayName = getElementDisplayName(this.#elementId);
     }
 
     /*******************

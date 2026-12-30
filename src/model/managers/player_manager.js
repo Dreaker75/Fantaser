@@ -1,5 +1,6 @@
-import { BASE_CYBEAST_BOOST, BASE_SYNERGY_BOOST, CAPACITY, ELEMENTS, MAX_PLAYER_LEVEL, PLAYER_LEVEL_UP_REQS, RESOURCES } from "../data/constants.js";
+import { BASE_CYBEAST_BOOST, BASE_SYNERGY_BOOST, CAPACITY, ELEMENTS, MAX_PLAYER_LEVEL, PLAYER_LEVEL_UP_REQS, RESOURCES, RESOURCES_INFO } from "../data/constants.js";
 import { Resource } from "../entities/resource.js";
+import { getResourceInformation } from "../helpers/helpers.js";
 
 export class PlayerManager {
     #level = 1;
@@ -57,7 +58,7 @@ export class PlayerManager {
             return 0;
         }
         
-        return Math.floor(this.#resources[resourceID].getAmount() * this.#synergyBoosts[RESOURCES[resourceID].ELEMENT] / BASE_SYNERGY_BOOST);
+        return Math.floor(this.#resources[resourceID].getAmount() * this.#synergyBoosts[getResourceInformation(resourceID, RESOURCES_INFO.ELEMENT)] / BASE_SYNERGY_BOOST);
     }
 
     getAllResourcesCapacities() {
@@ -127,22 +128,22 @@ export class PlayerManager {
     ////////////////////////////////////////////////
     /**
      * Adds the amount specified to the Resource passed in's storage
-     * @param {String} resourceId the ID of the resource to add to
+     * @param {String} resourceID the ID of the resource to add to
      * @param {Number} amount the amount of the Resource to add
      * @returns true if the resource storage is now full, false otherwise
      */
-    increaseResourceAmount(resourceId, amount) {
-        if (this.#resources[resourceId] === undefined || amount < 0) {
+    increaseResourceAmount(resourceID, amount) {
+        if (this.#resources[resourceID] === undefined || amount < 0) {
             return false;
         }
 
         let newAmount = amount;
         // TODO: Figure out if I want this to apply to Crafts as well
-        if (RESOURCES[resourceId].TIER === 1) {
-            newAmount = amount * this.#synergyBoosts[RESOURCES[resourceId].ELEMENT] / BASE_SYNERGY_BOOST;
+        if (getResourceInformation(resourceID, RESOURCES_INFO.TIER) === 1) {
+            newAmount = amount * this.#synergyBoosts[getResourceInformation(resourceID, RESOURCES_INFO.ELEMENT)] / BASE_SYNERGY_BOOST;
         }
         
-        return this.#resources[resourceId].increaseAmount(newAmount);
+        return this.#resources[resourceID].increaseAmount(newAmount);
     }
     
     removeResourceAmount = (resourceId, amount) => {
@@ -180,7 +181,7 @@ export class PlayerManager {
         Array.from(reqsInfo).forEach(requirement => {
             // Add the amount of this resource the Player currently has
             requirement.CURRENT_AMOUNT = this.getResourceRealAmount(requirement.RESOURCE);
-            requirement.AMOUNT = this.getAmountReducedByBoost(requirement.BASE_AMOUNT, RESOURCES[requirement.RESOURCE].ELEMENT);
+            requirement.AMOUNT = this.getAmountReducedByBoost(requirement.BASE_AMOUNT, getResourceInformation(requirement.RESOURCE, RESOURCES_INFO.ELEMENT));
             // Add whether the requirement is satisfied for this resource
             requirement.FULFILLED = requirement.CURRENT_AMOUNT >= requirement.AMOUNT;
             requirement.UNLOCKED = this.isResourceUnlocked(requirement.RESOURCE);

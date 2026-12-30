@@ -1,4 +1,5 @@
-import { RESOURCES } from "../data/constants.js";
+import { RESOURCES_INFO } from "../data/constants.js";
+import { getResourceInformation } from "../helpers/helpers.js";
 
 export class Resource {
     #resourceId;
@@ -13,7 +14,7 @@ export class Resource {
     ////////////////////////////////////////////////
     // ACCESSORS
     ////////////////////////////////////////////////
-    getDisplayName() { return RESOURCES[this.#resourceId].DISPLAY_NAME; }
+    getDisplayName() { return getResourceInformation(this.#resourceId, RESOURCES_INFO.DISPLAY_NAME); }
     getCapacity() { return this.#capacity; }
     getAmount() { return this.#amount; }
 

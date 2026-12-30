@@ -30,6 +30,14 @@ export const ID_STRINGS = {
     ELEMENTAL_CYBEASTS_STAGE: "ELEMENTAL_CYBEASTS_STAGE",
 }
 
+export const RESOURCES_INFO = {
+    ID: "ID",
+    DISPLAY_NAME: "DISPLAY_NAME",
+    ELEMENT: "ELEMENT",
+    TIER: "TIER",
+    ALL: "ALL"
+}
+
 export const TEMPLATE_STRINGS = {
     TIER1: "{TIER1}",
     TIER2: "{TIER2}",

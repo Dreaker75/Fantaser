@@ -1,4 +1,4 @@
-import { ELEMENTS, RESOURCES, TEMPLATE_STRINGS } from "../data/constants.js";
+import { ELEMENTS, RESOURCES, RESOURCES_INFO, TEMPLATE_STRINGS } from "../data/constants.js";
 
 export const replaceElementTemplates = (_element, _requirements) => {
     let tier1, tier2, tier3, tier4;
@@ -64,4 +64,40 @@ export const replaceElementTemplates = (_element, _requirements) => {
 
     // Return the correct requirements
     return requirements;
+}
+
+export const getResourceInformation = (resourceID, information = RESOURCES_INFO.ALL) => {
+    let retInfo = null;
+
+    if (RESOURCES[resourceID] === undefined) {
+        return retInfo;
+    }
+
+    switch (information) {
+        case RESOURCES_INFO.ID:
+            retInfo = RESOURCES[resourceID].ID;
+            break;
+        case RESOURCES_INFO.DISPLAY_NAME:
+            retInfo = RESOURCES[resourceID].DISPLAY_NAME;
+            break;
+        case RESOURCES_INFO.ELEMENT:
+            retInfo = RESOURCES[resourceID].ELEMENT;
+            break;
+        case RESOURCES_INFO.TIER:
+            retInfo = RESOURCES[resourceID].TIER;
+            break;
+        case RESOURCES_INFO.ALL:
+            retInfo = RESOURCES[resourceID];
+            break;
+    }
+
+    return retInfo;
+}
+
+export const getElementDisplayName = elementID => {
+    if (ELEMENTS[elementID] === undefined) {
+        return "";
+    }
+
+    return ELEMENTS[elementID].DISPLAY_NAME;
 }

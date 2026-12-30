@@ -1,4 +1,5 @@
 import { CYBEASTS, GAME_NAME, GAME_VERSION, ID_STRINGS, RESOURCES, SAVE_KEYS } from "../data/constants.js";
+import { getResourceInformation } from "../helpers/helpers.js";
 
 export class SaveManager {
     ////////////////////////////////////////////////
@@ -107,7 +108,7 @@ export class SaveManager {
 
     saveCybeastExperience = (cybeastId, resourceId, experience) => {
         // NOTE: Not checking if the resourceID exists in the Cybeast's FeedResource as it would be too complicated, might add it later if needed
-        if (!CYBEASTS[cybeastId] || !RESOURCES[resourceId] || isNaN(experience)) {
+        if (!CYBEASTS[cybeastId] || getResourceInformation(resourceId) === null || isNaN(experience)) {
             // Some of the values received weren't valid, don't save them
             return false;
         }

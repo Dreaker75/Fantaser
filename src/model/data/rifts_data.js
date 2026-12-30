@@ -1,5 +1,5 @@
-import { replaceElementTemplates } from "../helpers/helpers.js";
-import { ID_STRINGS, RESOURCES, TEMPLATE_STRINGS } from "./constants.js";
+import { getResourceInformation, replaceElementTemplates } from "../helpers/helpers.js";
+import { ID_STRINGS, RESOURCES, RESOURCES_INFO, TEMPLATE_STRINGS } from "./constants.js";
 
 export class RiftsData {
     levelUpRequirements = {};
@@ -489,24 +489,24 @@ export class RiftsData {
     /**
      * Function to obtain the level up requirements to reach the next Rift level
      * @param {Number} level The current level of the Rift
-     * @param {string} resource The ID of the Rift's Resource
+     * @param {string} resourceID The ID of the Rift's Resource
      * @returns The requirements to level up the Rift
      */
-    getLevelUpRequirements = (level, resource) => {
+    getLevelUpRequirements = (level, resourceID) => {
         // The level cannot be less than 1
         if (level < 1) {
             return null;
         }
 
         // We check for Clear and Energy Rifts first, since they're easier to handle
-        if (RESOURCES.CLEAR_SHARD.ID === resource || RESOURCES.BYTE_ENERGY.ID === resource) {
+        if (RESOURCES.CLEAR_SHARD.ID === resourceID || RESOURCES.BYTE_ENERGY.ID === resourceID) {
             // The level cannot be higher than the amount of elements in the level up array
 
-            if (this.levelUpRequirements[resource].length < level) {
+            if (this.levelUpRequirements[resourceID].length < level) {
                 return null;
             }
 
-            return this.levelUpRequirements[resource][level - 1];
+            return this.levelUpRequirements[resourceID][level - 1];
         }
 
         // The level cannot be higher than the amount of elements in the level up array
@@ -514,6 +514,6 @@ export class RiftsData {
             return null;
         }
 
-        return replaceElementTemplates(RESOURCES[resource].ELEMENT, this.levelUpRequirements[ID_STRINGS.ELEMENTAL][level - 1])
+        return replaceElementTemplates(getResourceInformation(resourceID, RESOURCES_INFO.ELEMENT), this.levelUpRequirements[ID_STRINGS.ELEMENTAL][level - 1])
     }
 }

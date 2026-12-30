@@ -1,4 +1,4 @@
-import { replaceElementTemplates } from "../helpers/helpers.js";
+import { getElementDisplayName, replaceElementTemplates } from "../helpers/helpers.js";
 import { ELEMENTS, CYBEAST_STAGES, CYBEASTS, ID_STRINGS, RESOURCES, TEMPLATE_STRINGS } from "./constants.js";
 
 export class CybeastsData {
@@ -141,7 +141,7 @@ export class CybeastsData {
             normalizedStageReqs[currReqType] = {
                 TYPE: currReqType,
                 BASE_AMOUNT: stageBaseReqs[currReqType],
-                DISPLAY_NAME: ELEMENTS[CYBEASTS[_cybeastId].ELEMENT].DISPLAY_NAME + " Rift Level",
+                DISPLAY_NAME: getElementDisplayName(CYBEASTS[_cybeastId].ELEMENT) + " Rift Level",
             };
         }
         ////////////////////////////////////////////

@@ -1,4 +1,5 @@
-import { ELEMENTS, MENUS, RESOURCES, CYBEASTS, CYBEAST_STAGES, CYBEASTS_LEVELS, ID_STRINGS } from "../model/data/constants.js";
+import { MENUS, RESOURCES, CYBEASTS, ID_STRINGS, RESOURCES_INFO } from "../model/data/constants.js";
+import { getElementDisplayName, getResourceInformation } from "../model/helpers/helpers.js";
 
 export class View {
     // Collection of elements that display the current amount of each resource
@@ -116,31 +117,31 @@ export class View {
 
     /**
      * Initializes a specific resource's display
-     * @param {string} _resourceId the resource's ID
-     * @param {boolean} _unlocked whether the resource has been unlocked
+     * @param {string} resourceId the resource's ID
+     * @param {boolean} unlocked whether the resource has been unlocked
      * @param {Number} _newAmount amount to set the display to
-     * @param {boolean} _isFull whether the resource storage is currently full
+     * @param {boolean} isFull whether the resource storage is currently full
      * @returns 
      */
-    initializeResource(_resourceId, _unlocked, _amount = 0, _isFull = false) {
+    initializeResource(resourceId, unlocked, amount = 0, isFull = false) {
         // The resource hasn't been unlocked yet, show it locked
-        if (!_unlocked) {
+        if (!unlocked) {
             // TODO: Show the Locked icon on top of the resource icon, and maybe lock the rift as well (though still hide the name of the resources/rift)
-            this.#tier1ResourceDisplays[_resourceId].querySelector("span").textContent = "?";
-            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").src = "images/resources/Unknown Resource Icon.png";
-            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").alt = "Unknown Resource";
+            this.#tier1ResourceDisplays[resourceId].querySelector("span").textContent = "?";
+            this.#tier1ResourceDisplays[resourceId].querySelector("img[name='resource-display-icon']").src = "images/resources/Unknown Resource Icon.png";
+            this.#tier1ResourceDisplays[resourceId].querySelector("img[name='resource-display-icon']").alt = "Unknown Resource";
 
-            this.#riftDisplays[_resourceId].querySelector("h2").textContent = "???";
-            this.#riftDisplays[_resourceId].querySelector("img").src = "images/rifts/UnknownRift.png";
-            this.#riftDisplays[_resourceId].querySelector("img").alt = "Unknown Rift";
-            this.#riftDisplays[_resourceId].querySelector("button").setAttribute("disabled", "");
+            this.#riftDisplays[resourceId].querySelector("h2").textContent = "???";
+            this.#riftDisplays[resourceId].querySelector("img").src = "images/rifts/UnknownRift.png";
+            this.#riftDisplays[resourceId].querySelector("img").alt = "Unknown Rift";
+            this.#riftDisplays[resourceId].querySelector("button").setAttribute("disabled", "");
             return;
         } else {
-            this.#riftDisplays[_resourceId].querySelector("h2").textContent = ELEMENTS[RESOURCES[_resourceId].ELEMENT].DISPLAY_NAME + " Rift";
-            this.#riftDisplays[_resourceId].querySelector("button").removeAttribute("disabled");
+            this.#riftDisplays[resourceId].querySelector("h2").textContent = getElementDisplayName(getResourceInformation(resourceId, RESOURCES_INFO.ELEMENT)) + " Rift";
+            this.#riftDisplays[resourceId].querySelector("button").removeAttribute("disabled");
         }
 
-        this.updateResourceDisplay(_resourceId, _amount, _isFull);
+        this.updateResourceDisplay(resourceId, amount, isFull);
     }
 
     /**
@@ -158,6 +159,7 @@ export class View {
         // Update the Player Level Up Modal
         this.updateLevelUpPlayerModal(playerLevel, levelUpReqs);
 
+        // TODO: This might be doing more manipulation than expected of a View, might have to rewrite it later
         // Loop through all the Resources
         Array.from(Object.values(RESOURCES)).forEach(resource => {
             // Obtain the current resource's display element
@@ -171,7 +173,7 @@ export class View {
 
                 // Show the Element name if it's been unlocked. Otherwise, show "???"
                 // TODO: This checks and sets the name every time, which isn't ideal since this only need to be called 3 times: On initial setup, after unlocking Energy and after unlocking Rainbow
-                this.#elementStorageDisplays[resource.ELEMENT].querySelector(".element-name").textContent = elementUnlocked ? ELEMENTS[resource.ELEMENT].DISPLAY_NAME : "???";
+                this.#elementStorageDisplays[resource.ELEMENT].querySelector(".element-name").textContent = elementUnlocked ? getElementDisplayName(resource.ELEMENT) : "???";
             }
 
             // Display the name of the Resource (or "???" if it hasn't been unlocked yet)
@@ -251,15 +253,15 @@ export class View {
 
     /**
      * Updates the visual information on the crafting receipe using the information passed in
-     * @param {String} _resourceId The ID of the Resources obtained from the crafting
-     * @param {Number} _resourceCurrAmount How many of the Resource produced the Player currently has
-     * @param {Array} _craftReqs An array of objects for each of the crafting receipe's requirements
-     * @param {Boolean} _unlocked Whether the Resource produced by this receipe has been unlocked
-     * @param {Boolean} _storageFull Whether the player has run out of room for the Resource produced by this receipe
+     * @param {String} resourceId The ID of the Resources obtained from the crafting
+     * @param {Number} resourceCurrAmount How many of the Resource produced the Player currently has
+     * @param {Array} craftReqs An array of objects for each of the crafting receipe's requirements
+     * @param {Boolean} unlocked Whether the Resource produced by this receipe has been unlocked
+     * @param {Boolean} storageFull Whether the player has run out of room for the Resource produced by this receipe
      */
-    updateCraftingReceipe(_resourceId, _resourceCurrAmount, _craftReqs, _unlocked, _storageFull) {
+    updateCraftingReceipe(resourceId, resourceCurrAmount, craftReqs, unlocked, storageFull) {
         // Obtain the Crafting receipe div for the specified Resource
-        let currCraftReceipeDiv = this.#craftingReceipesDivs[_resourceId];
+        let currCraftReceipeDiv = this.#craftingReceipesDivs[resourceId];
 
         // If this Resource doesn't have a div, then there's no receipe for it
         if (!currCraftReceipeDiv) {
@@ -267,15 +269,15 @@ export class View {
         }
 
         // Update the name of the Resource that will be crafted
-        currCraftReceipeDiv.querySelector("h2[name='resource-name'").textContent = _unlocked ? RESOURCES[_resourceId].DISPLAY_NAME : "???";
+        currCraftReceipeDiv.querySelector("h2[name='resource-name'").textContent = unlocked ? getResourceInformation(resourceId, RESOURCES_INFO.DISPLAY_NAME) : "???";
 
         // Update the current amount of the Resource being crafted
         // TODO: Will have to give feedback here if the storage is full
-        currCraftReceipeDiv.querySelector("span[name='resource-amount-owned']").textContent = _unlocked ? _resourceCurrAmount : "-";
+        currCraftReceipeDiv.querySelector("span[name='resource-amount-owned']").textContent = unlocked ? resourceCurrAmount : "-";
 
         // Update the image of the Resource being crafted
-        currCraftReceipeDiv.querySelector("img").src = "images/resources/" + (_unlocked ? RESOURCES[_resourceId].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
-        currCraftReceipeDiv.querySelector("img").alt = _unlocked ? RESOURCES[_resourceId].DISPLAY_NAME + " Icon" : "Unknown Resource Icon";
+        currCraftReceipeDiv.querySelector("img").src = "images/resources/" + (unlocked ? getResourceInformation(resourceId, RESOURCES_INFO.DISPLAY_NAME) + " Icon.png" : "Unknown Resource Icon.png");
+        currCraftReceipeDiv.querySelector("img").alt = unlocked ? getResourceInformation(resourceId, RESOURCES_INFO.DISPLAY_NAME) + " Icon" : "Unknown Resource Icon";
 
         // Obtain the divs to display the crafting requirements
         let craftReqDivs = currCraftReceipeDiv.querySelectorAll(".resource-requirement-div");
@@ -283,10 +285,10 @@ export class View {
         let craftingButton = currCraftReceipeDiv.querySelector("button");
 
         // Update the values of the requirements
-        this.#updateResourceRequirements(_craftReqs, craftReqDivs, _unlocked, craftingButton);
+        this.#updateResourceRequirements(craftReqs, craftReqDivs, unlocked, craftingButton);
 
         // If this resource's storage is full, disable the button. No need to enable it if it's not full, as that would override the state the button comes in from updateResourceRequirements
-        if (_storageFull) {
+        if (storageFull) {
             craftingButton.setAttribute("disabled", "");
         }
     }
@@ -354,7 +356,7 @@ export class View {
             }
 
             // Show the experience left for the specified Resource
-            feedButton.textContent = "Feed " + RESOURCES[feedButton.dataset.resource].DISPLAY_NAME + " - " + currExpRequired[feedButton.dataset.resource];
+            feedButton.textContent = "Feed " + getResourceInformation(feedButton.dataset.resource, RESOURCES_INFO.DISPLAY_NAME) + " - " + currExpRequired[feedButton.dataset.resource];
         });
 
         // Update the displays for the Unlock/Evolution, if they exist
@@ -401,23 +403,23 @@ export class View {
 
     /**
      * Updates the visuals of the passed in Resource, both in the display bar at the top, and its related Rift
-     * @param {String} _resourceId The ID of the Resource being unlocked
-     * @param {String} _resourceImage The name of the file for this Resource's Icon
-     * @param {String} _resourceImageAlt The alternative text for this Resource's Icon image
+     * @param {String} resourceID The ID of the Resource being unlocked
+     * @param {String} resourceImage The name of the file for this Resource's Icon
+     * @param {String} resourceImageAlt The alternative text for this Resource's Icon image
      */
-    unlockResource(_resourceId, _resourceImage, _resourceImageAlt) {
+    unlockResource(resourceID, resourceImage, resourceImageAlt) {
         // TODO: Play an animation and remove the lock from the Resource Icon
         // TODO: Play an animation and unlock the Rift (Only applies to Tier 1 Resources)
         // TODO: Change the name of the Rift and activate the button (Only applies to Tier 1 Resources)
-        if (RESOURCES[_resourceId].TIER === 1) {
+        if (getResourceInformation(resourceID, RESOURCES_INFO.TIER) === 1) {
             // Update the resource display at the top
-            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").src = "images/resources/" + _resourceImage;
-            this.#tier1ResourceDisplays[_resourceId].querySelector("img[name='resource-display-icon']").alt = _resourceImageAlt;
+            this.#tier1ResourceDisplays[resourceID].querySelector("img[name='resource-display-icon']").src = "images/resources/" + resourceImage;
+            this.#tier1ResourceDisplays[resourceID].querySelector("img[name='resource-display-icon']").alt = resourceImageAlt;
 
             // Unlock the rift information
-            this.#riftDisplays[_resourceId].querySelector("h2").textContent = RESOURCES[_resourceId].DISPLAY_NAME;
+            this.#riftDisplays[resourceID].querySelector("h2").textContent = getResourceInformation(resourceID, RESOURCES_INFO.DISPLAY_NAME);
             // Activate the button to level up the Rift
-            this.#riftDisplays[_resourceId].querySelector("button[name='level-up-button']").removeAttribute("disabled");
+            this.#riftDisplays[resourceID].querySelector("button[name='level-up-button']").removeAttribute("disabled");
         }
     }
 
@@ -438,7 +440,7 @@ export class View {
         this.#riftDisplays[riftResource].querySelector("button[name='level-up-button']").removeAttribute("disabled");
 
         // Update the modal with the appropriate information
-        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, ELEMENTS[RESOURCES[riftResource].ELEMENT].DISPLAY_NAME + " Rift - Level " + currLevel, "Level Up");
+        this.#updateModalResourceRequirements(levelRequirements, this.#resourceCheckModalReqsList, getElementDisplayName(getResourceInformation(riftResource, RESOURCES_INFO.ELEMENT)) + " Rift - Level " + currLevel, "Level Up");
     }
 
     openLevelUpRiftModal() {
@@ -558,8 +560,8 @@ export class View {
             currReqDiv.querySelector(".resource-amount").textContent = resourceUnlocked ? requirement.CURRENT_AMOUNT : "???";
             
             // Update the Resource's image (This takes care of resources unlocking automatically, although it may happen more than necessary)
-            currReqDiv.querySelector("img").src = "images/resources/" + (resourceUnlocked ? RESOURCES[requirement.RESOURCE].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
-            currReqDiv.querySelector("img").alt = resourceUnlocked ? RESOURCES[requirement.RESOURCE].DISPLAY_NAME + " Icon" : "Unknown Resource Icon";
+            currReqDiv.querySelector("img").src = "images/resources/" + (resourceUnlocked ? getResourceInformation(requirement.RESOURCE, RESOURCES_INFO.DISPLAY_NAME) + " Icon.png" : "Unknown Resource Icon.png");
+            currReqDiv.querySelector("img").alt = resourceUnlocked ? getResourceInformation(requirement.RESOURCE, RESOURCES_INFO.DISPLAY_NAME) + " Icon" : "Unknown Resource Icon";
             
             // Update the resource's required amount
             currReqDiv.querySelector(".resource-amount-required").textContent = resourceUnlocked ? requirement.AMOUNT : "???";
