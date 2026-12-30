@@ -130,7 +130,7 @@ export class Controller {
             // If it's a Tier 1, update it's corresponding display
             // TODO: Will also have to update every other Resource's display if a display is added to Tier 2 and higher Resources
             if (resource.TIER == 1) {
-                let amount = this.#playerManager.getResourceAmount(resource.ID);
+                let amount = this.#playerManager.getResourceRealAmount(resource.ID);
                 let unlocked = this.#playerManager.isResourceUnlocked(resource.ID)
                 this.#view.initializeResource(resource.ID, unlocked, amount, this.#playerManager.isResourceFull(resource.ID));
                 this.#view.updateRiftDisplay(resource.ID, this.#riftsManager.getRiftLevel(resource.ID), this.#riftsManager.getImageName(resource.ID), this.#riftsManager.getImageAlt(resource.ID), this.#riftsManager.isRiftMaxLevel(resource.ID), unlocked);
@@ -188,27 +188,27 @@ export class Controller {
      * @param {*} event document Event to obtain the Rift's Resource
      */
     generateTier1Resource = event => {
-        let resource = RESOURCES[event.currentTarget.resourceClicked];
+        let resourceID = RESOURCES[event.currentTarget.resourceClicked].ID;
 
         // If the resource hasn't been unlocked yet OR it's currently at max capacity
-        if (!this.#playerManager.isResourceUnlocked(resource.ID) || this.#playerManager.isResourceFull(resource.ID)) {
+        if (!this.#playerManager.isResourceUnlocked(resourceID) || this.#playerManager.isResourceFull(resourceID)) {
             // Don't increase it
             return;
         }
 
         // Doesn't need an if since it's checked above and it's no longer a button. Although, it will need to be an if again after we add some feedback for hovering or some visuals to indicate there's still Essence to be generated from the rift
-        this.#playerManager.increaseResourceAmount(resource.ID, this.#riftsManager.getRiftAmountGenerated(resource.ID));
+        this.#playerManager.increaseResourceAmount(resourceID, this.#riftsManager.getRiftAmountGenerated(resourceID));
 
         // TODO: If the resource is at max capacity, will need to show the player some sort of feedback to let them know they can't gain any more until its storage is increased or it's spent somewhere
 
-        let amount = this.#playerManager.getResourceAmount(resource.ID);
+        let amount = this.#playerManager.getResourceRealAmount(resourceID);
         
         // Update the resource's display amount
-        this.#view.updateResourceDisplay(resource.ID, amount, this.#playerManager.isResourceFull(resource.ID));
+        this.#view.updateResourceDisplay(resourceID, amount, this.#playerManager.isResourceFull(resourceID));
 
         // Update the saved data with the new resource amount
         // NOTE: Will have to make sure this (and all other instances) isn't too extreme, could save the information every 1 second or so.
-        this.#saveManager.saveResourceAmount(resource.ID, amount);
+        this.#saveManager.saveResourceAmount(resourceID, amount);
     }
 
     /**
@@ -247,7 +247,7 @@ export class Controller {
         
         // Make sure the Player has the resources necessary for this craft
         craftingReqs.forEach(req => {
-            reqsFulfilled &= this.#playerManager.getResourceAmount(req.RESOURCE) >= req.AMOUNT;
+            reqsFulfilled &= this.#playerManager.getResourceRealAmount(req.RESOURCE) >= this.#playerManager.getAmountReducedByBoost(req.BASE_AMOUNT, RESOURCES[req.RESOURCE].ELEMENT);
         });
 
         // The Player is lacking 1 or more resources, don't craft the item
@@ -264,9 +264,9 @@ export class Controller {
 
         // Remove the Resources spent on this craft from the Player's Storage
         craftingReqs.forEach(req => {
-            this.#playerManager.removeResourceAmount(req.RESOURCE, req.AMOUNT);
+            this.#playerManager.removeResourceAmount(req.RESOURCE, this.#playerManager.getAmountReducedByBoost(req.BASE_AMOUNT, RESOURCES[req.RESOURCE].ELEMENT));
 
-            let newAmount = this.#playerManager.getResourceAmount(req.RESOURCE);
+            let newAmount = this.#playerManager.getResourceRealAmount(req.RESOURCE);
 
             // If this was a Tier 1 Resource
             // NOTE: If a display is added to other Resources in the future, this line will have to be changed
@@ -287,7 +287,7 @@ export class Controller {
         this.#updateCraftingMenu();
 
         // Update the saved data with the new resource amount
-        this.#saveManager.saveResourceAmount(resourceCrafted, this.#playerManager.getResourceAmount(resourceCrafted));
+        this.#saveManager.saveResourceAmount(resourceCrafted, this.#playerManager.getResourceRealAmount(resourceCrafted));
     }
 
     /**
@@ -311,9 +311,10 @@ export class Controller {
 
         // Loop through all the required Resources
         nextStageRequirements.forEach(req => {
-            let currAmount = this.#playerManager.getResourceAmount(req.RESOURCE);
+            let currAmount = this.#playerManager.getResourceRealAmount(req.RESOURCE);
             // Save the player's current amount for this Resource
             req.CURRENT_AMOUNT = currAmount;
+            req.AMOUNT = this.#playerManager.getAmountReducedByBoost(req.BASE_AMOUNT, RESOURCES[req.RESOURCE].ELEMENT);
             // Also save whether the requirement for this resource is fulfilled
             req.FULFILLED = currAmount >= req.AMOUNT;
             req.UNLOCKED = this.#playerManager.isResourceUnlocked(req.RESOURCE);
@@ -364,9 +365,9 @@ export class Controller {
             }
 
             // If the function is trying to feed more Resources than the player has
-            if (amountToFeed > this.#playerManager.getResourceAmount(resourceBeingFed)) {
+            if (amountToFeed > this.#playerManager.getResourceEffectiveAmount(resourceBeingFed)) {
                 // Set the amount to feed to the player's current amount
-                amountToFeed = this.#playerManager.getResourceAmount(resourceBeingFed);
+                amountToFeed = this.#playerManager.getResourceEffectiveAmount(resourceBeingFed);
             }
 
             // If the player doesn't have any more resources to feed the Cybeast
@@ -739,13 +740,15 @@ export class Controller {
             if (craftReq) {
                 // Add the Current Amount, Fulfilled and Unlocked properties to every requirement for easier handling in the View
                 craftReq.forEach(req => {
-                    req.CURRENT_AMOUNT = this.#playerManager.getResourceAmount(req.RESOURCE);
+                    req.AMOUNT = this.#playerManager.getAmountReducedByBoost(req.BASE_AMOUNT, resource.ELEMENT);
+                    // Get the real value of the Resource when applying the Synergy boost
+                    req.CURRENT_AMOUNT = this.#playerManager.getResourceRealAmount(req.RESOURCE);
                     req.FULFILLED = req.AMOUNT <= req.CURRENT_AMOUNT;
                     req.UNLOCKED = this.#playerManager.isResourceUnlocked(req.RESOURCE);
                 });
 
                 // Update the view of the receipe
-                this.#view.updateCraftingReceipe(resource.ID, this.#playerManager.getResourceAmount(resource.ID), craftReq, this.#playerManager.isResourceUnlocked(resource.ID), this.#playerManager.isResourceFull(resource.ID));
+                this.#view.updateCraftingReceipe(resource.ID, this.#playerManager.getResourceRealAmount(resource.ID), craftReq, this.#playerManager.isResourceUnlocked(resource.ID), this.#playerManager.isResourceFull(resource.ID));
             }
         });
     }
@@ -829,7 +832,7 @@ export class Controller {
                 }
 
                 // Store whether this requirement was fulfilled
-                req.FULFILLED = req.CURRENT_AMOUNT >= req.AMOUNT;
+                req.FULFILLED = req.CURRENT_AMOUNT >= req.BASE_AMOUNT;
             });
 
             // Update the display information for this specific Cybeast
@@ -853,11 +856,13 @@ export class Controller {
 
         // Loop through all the required Resources
         nextLevelRequirements.forEach(requirement => {
-            let currAmount = this.#playerManager.getResourceAmount(requirement.RESOURCE);
+            // Update requirement.AMOUNT to take boosts into account
+            // TODO: Add some sort of indication that it's boosted, like different color (clashes with fulfilled colors), bolded, etc
+            requirement.AMOUNT = this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, RESOURCES[requirement.RESOURCE].ELEMENT);
             // Save the player's current amount for this Resource
-            requirement.CURRENT_AMOUNT = currAmount;
+            requirement.CURRENT_AMOUNT = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
             // Also save whether the requirement for this resource is fulfilled
-            requirement.FULFILLED = currAmount >= requirement.AMOUNT;
+            requirement.FULFILLED = requirement.CURRENT_AMOUNT >= requirement.AMOUNT;
             requirement.UNLOCKED = this.#playerManager.isResourceUnlocked(requirement.RESOURCE);
         });
 
@@ -930,7 +935,7 @@ export class Controller {
             Array.from(requirements).forEach(req => {
                 this.#playerManager.removeResourceAmount(req.RESOURCE, req.AMOUNT);
 
-                let newAmount = this.#playerManager.getResourceAmount(req.RESOURCE);
+                let newAmount = this.#playerManager.getResourceRealAmount(req.RESOURCE);
 
                 // If the Resource modified was a Tier 1 resource
                 // TODO: Might have to come back and revise this if a display for a tier 2+ resource is added
@@ -959,7 +964,7 @@ export class Controller {
         let nextLevelRequirements = this.#riftsManager.getNextLevelRequirement(this.#currentRiftSelected);
 
         // Either there was an error, or the Rift is max Level
-        if (nextLevelRequirements === undefined) {
+        if (nextLevelRequirements === null) {
             // Close the modal
             this.#view.closeResourceCheckModal();
             // Ignore the rest of the code
@@ -969,7 +974,7 @@ export class Controller {
         // Loop through all the level requirements
         nextLevelRequirements.forEach(requirement => {
             // If the player doesn't have enough of the Resource
-            if (this.#playerManager.getResourceAmount(requirement.RESOURCE) < requirement.AMOUNT) {
+            if (this.#playerManager.getResourceRealAmount(requirement.RESOURCE) < this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, RESOURCES[requirement.RESOURCE].ELEMENT)) {
                 // We update requirementFulfilled
                 requirementFulfilled = false;
             }
@@ -985,9 +990,9 @@ export class Controller {
 
         // Remove the required amount of resources from the Player's Storage
         nextLevelRequirements.forEach(requirement => {
-            this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT);
+            this.#playerManager.removeResourceAmount(requirement.RESOURCE, this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, RESOURCES[requirement.RESOURCE].ELEMENT));
 
-            let newAmount = this.#playerManager.getResourceAmount(requirement.RESOURCE);
+            let newAmount = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
 
             // If the resource was Tier 1
             if (RESOURCES[requirement.RESOURCE].TIER === 1) {
@@ -999,7 +1004,7 @@ export class Controller {
             this.#saveManager.saveResourceAmount(requirement.RESOURCE, newAmount);
         });
 
-        // TODO: Double check #currentRiftSelected lines up with the Rift currently opened?
+        // TODO: Double check #currentRiftSelected lines up with the Rift currently open?
 
         // Tell the RiftsManager to increase the selected Rift's Level
         this.#riftsManager.levelUpRift(this.#currentRiftSelected);
@@ -1032,8 +1037,9 @@ export class Controller {
 
         // Loop through all the Stage costs
         stageIncreaseCost.forEach(requirement => {
+            requirement.AMOUNT = this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, RESOURCES[requirement.RESOURCE].ELEMENT);
             // If the player doesn't have enough of the Resource
-            if (this.#playerManager.getResourceAmount(requirement.RESOURCE) < requirement.AMOUNT) {
+            if (this.#playerManager.getResourceRealAmount(requirement.RESOURCE) < requirement.AMOUNT) {
                 // We update requirementFulfilled
                 requirementFulfilled = false;
             }
@@ -1058,7 +1064,7 @@ export class Controller {
         stageIncreaseCost.forEach(requirement => {
             this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT);
 
-            let newAmount = this.#playerManager.getResourceAmount(requirement.RESOURCE);
+            let newAmount = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
 
             // If the resource was Tier 1
             if (RESOURCES[requirement.RESOURCE].TIER === 1) {
@@ -1148,10 +1154,10 @@ export class Controller {
         this.#updateCybeastsMenu();
 
         // Reduce the Player's Resource count by X
-        this.#playerManager.removeResourceAmount(resourceId, resourceAmount);
+        this.#playerManager.removeResourceAmount(resourceId, this.#playerManager.getAmountReducedByBoost(resourceAmount, RESOURCES[resourceId].ELEMENT));
 
         // Update the Resource display since the Cybeasts can be fed Tier 1 Resources
-        this.#view.updateResourceDisplay(resourceId, this.#playerManager.getResourceAmount(resourceId), this.#playerManager.isResourceFull(resourceId));
+        this.#view.updateResourceDisplay(resourceId, this.#playerManager.getResourceRealAmount(resourceId), this.#playerManager.isResourceFull(resourceId));
     }
 
     /**
@@ -1161,7 +1167,7 @@ export class Controller {
      */
     #stopFeedingCybeast = (cybeastId, resourceId) => {
         // Save the new resource amount
-        this.#saveManager.saveResourceAmount(resourceId, this.#playerManager.getResourceAmount(resourceId));
+        this.#saveManager.saveResourceAmount(resourceId, this.#playerManager.getResourceRealAmount(resourceId));
 
         // Obtain how much experience the Cybeast needs to reach the next level
         let experienceLeft = this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId);

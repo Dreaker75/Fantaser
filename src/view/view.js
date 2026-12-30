@@ -373,7 +373,7 @@ export class View {
                 // If the requirement asks for a Cybeast at a specific stage, only show its name if it's been unlocked
                 currReqDiv.querySelector(".requirement-name").textContent = (req.TYPE === ID_STRINGS.TARGET_CYBEAST_STAGE && req.CURRENT_AMOUNT === 0 ? "??? Stage " : req.DISPLAY_NAME);
                 currReqDiv.querySelector(".current-amount").textContent = req.CURRENT_AMOUNT;
-                currReqDiv.querySelector(".requirement-threshold").textContent = req.AMOUNT;
+                currReqDiv.querySelector(".requirement-threshold").textContent = req.BASE_AMOUNT;
                 
                 // Show whether the requirement has been fulfilled to the player
                 currReqDiv.style.color = req.FULFILLED === true ? "green" : "red";
@@ -545,34 +545,34 @@ export class View {
         let lastIndex = -1;
         
         // Loop through all the requirements
-        requirements.forEach((req, index) => {
+        requirements.forEach((requirement, index) => {
             lastIndex = index;
             // Obtain the `index` line that displays the resource information
             let currReqDiv = reqsDisplayArray[index];
-            let resourceUnlocked = showRequirements && req.UNLOCKED;
+            let resourceUnlocked = showRequirements && requirement.UNLOCKED;
             
             // Update the resource's name
-            currReqDiv.querySelector(".resource-name").textContent = resourceUnlocked ? req.RESOURCE : "???";
+            currReqDiv.querySelector(".resource-name").textContent = resourceUnlocked ? requirement.RESOURCE : "???";
 
             // Update the resource's current amount
-            currReqDiv.querySelector(".resource-amount").textContent = resourceUnlocked ? req.CURRENT_AMOUNT : "???";
+            currReqDiv.querySelector(".resource-amount").textContent = resourceUnlocked ? requirement.CURRENT_AMOUNT : "???";
             
             // Update the Resource's image (This takes care of resources unlocking automatically, although it may happen more than necessary)
-            currReqDiv.querySelector("img").src = "images/resources/" + (resourceUnlocked ? RESOURCES[req.RESOURCE].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
-            currReqDiv.querySelector("img").alt = resourceUnlocked ? RESOURCES[req.RESOURCE].DISPLAY_NAME + " Icon" : "Unknown Resource Icon";
+            currReqDiv.querySelector("img").src = "images/resources/" + (resourceUnlocked ? RESOURCES[requirement.RESOURCE].DISPLAY_NAME + " Icon.png" : "Unknown Resource Icon.png");
+            currReqDiv.querySelector("img").alt = resourceUnlocked ? RESOURCES[requirement.RESOURCE].DISPLAY_NAME + " Icon" : "Unknown Resource Icon";
             
             // Update the resource's required amount
-            currReqDiv.querySelector(".resource-amount-required").textContent = resourceUnlocked ? req.AMOUNT : "???";
+            currReqDiv.querySelector(".resource-amount-required").textContent = resourceUnlocked ? requirement.AMOUNT : "???";
 
             // Color the line red or green based on whether the requirement has been fulfilled
-            currReqDiv.style.color = resourceUnlocked && req.FULFILLED === true ? "green" : "red";
+            currReqDiv.style.color = resourceUnlocked && requirement.FULFILLED === true ? "green" : "red";
 
             // Also add a checkmark or an X to the line using the same check
-            currReqDiv.querySelector(".fulfilled-icon").textContent = resourceUnlocked && req.FULFILLED === true ? "✅" : "❌";
+            currReqDiv.querySelector(".fulfilled-icon").textContent = resourceUnlocked && requirement.FULFILLED === true ? "✅" : "❌";
 
             // If the requirement for the current resource hasn't been fulfilled, we set reqsFulfilled to false. Otherwise we leave it as is.
             // NOTE: This converts reqsFulfilled to a number! (0 or 1)
-            reqsFulfilled &= req.FULFILLED;
+            reqsFulfilled &= requirement.FULFILLED;
 
             // Need to make this visible again since the requirements in the Modal are hidden when not necessary
             // NOTE: If the modal no longer uses block style, this will need to be updated

@@ -1,9 +1,10 @@
-import { BASE_BOOST, CAPACITY, ELEMENTS, MAX_PLAYER_LEVEL, PLAYER_LEVEL_UP_REQS, RESOURCES } from "../data/constants.js";
+import { BASE_CYBEAST_BOOST, BASE_SYNERGY_BOOST, CAPACITY, ELEMENTS, MAX_PLAYER_LEVEL, PLAYER_LEVEL_UP_REQS, RESOURCES } from "../data/constants.js";
 import { Resource } from "../entities/resource.js";
 
 export class PlayerManager {
     #level = 1;
     #resources = {};
+    #synergyBoosts = {};
     #elementBoosts = {};
     // The Rainbow boost applies to every Element, not just Rainbow, so keep it as a separate variable as well (It's still stored on elementBoosts for consistency)
     #genericBoost;
@@ -17,10 +18,11 @@ export class PlayerManager {
             this.#level = playerLevel;
 
             Array.from(Object.values(ELEMENTS)).forEach(elementData => {
-                this.#elementBoosts[elementData.ID] = BASE_BOOST;
+                this.#synergyBoosts[elementData.ID] = BASE_SYNERGY_BOOST;
+                this.#elementBoosts[elementData.ID] = BASE_CYBEAST_BOOST;
             });
 
-            this.#genericBoost = BASE_BOOST;
+            this.#genericBoost = BASE_CYBEAST_BOOST;
         }
 
         Array.from(Object.values(RESOURCES)).forEach(resource => {
@@ -33,7 +35,31 @@ export class PlayerManager {
     ////////////////////////////////////////////////
     getLevel() { return this.#level; }
     getResourceCapacity(_resourceId) { return this.#resources[_resourceId].getCapacity(); }
-    getResourceAmount(_resourceId) { return this.#resources[_resourceId].getAmount(); }
+    /**
+     * Obtain the raw amount of the Resource the Player has stored
+     * @param {String} resourceID the ID of the Resource to check
+     * @returns 0 if the Resource was invalid, the amount of the Resource the Player has stored, without boosts, otherwise
+     */
+    getResourceRealAmount(resourceID) {
+        if (this.#resources[resourceID] === undefined) {
+            return 0;
+        }
+        
+        return this.#resources[resourceID].getAmount();
+    }
+    /**
+     * Obtain the amount of the Resource the Player has after applying Synergy and other Boosts
+     * @param {String} resourceID the ID of the Resource to check
+     * @returns 0 if the Resource was invalid, the amount of the Resource the Player has after boosts
+     */
+    getResourceEffectiveAmount(resourceID) {
+        if (this.#resources[resourceID] === undefined) {
+            return 0;
+        }
+        
+        return Math.floor(this.#resources[resourceID].getAmount() * this.#synergyBoosts[RESOURCES[resourceID].ELEMENT] / BASE_SYNERGY_BOOST);
+    }
+
     getAllResourcesCapacities() {
         let capacities = {};
         Array.from(Object.values(RESOURCES)).forEach(resource => {
@@ -41,6 +67,14 @@ export class PlayerManager {
         });
 
         return capacities;
+    }
+    getSynergyBoosts() { return this.#synergyBoosts; }
+    getSynergyBoost(elementID) {
+        if (this.#synergyBoosts[elementID] === undefined) {
+            return BASE_SYNERGY_BOOST;
+        }
+
+        return this.#synergyBoosts[elementID];
     }
 
     /**
@@ -72,12 +106,56 @@ export class PlayerManager {
         this.#resources[resourceId].setAmount(amount);
     }
 
+    /**
+     * Sets the Synergy boost corresponding to the Element received to the amount specified
+     * @param {String} elementID the ID of the Element whose boost is being modified
+     * @param {Number} amount the new boost amount (in a 10:1 scale)
+     * @returns false if there was no boost found for that element or the amount is lower than the base Synergy boost, true otherwise
+     */
+    setSynergyBoost = (elementID, amount) => {
+        if (this.#synergyBoosts[elementID] === undefined || amount < BASE_SYNERGY_BOOST) {
+            return false;
+        }
+
+        this.#synergyBoosts[elementID] = amount;
+
+        return true;
+    }
+
     ////////////////////////////////////////////////
     // PUBLIC FUNCTIONS
     ////////////////////////////////////////////////
-    increaseResourceAmount(_resourceId, amount) { return this.#resources[_resourceId].increaseAmount(amount); }
-    removeResourceAmount(_resourceId, amount) { this.#resources[_resourceId].decreaseAmount(amount); }
-    isResourceFull(_resourceId) { return this.getResourceAmount(_resourceId) >= this.getResourceCapacity(_resourceId); }
+    /**
+     * Adds the amount specified to the Resource passed in's storage
+     * @param {String} resourceId the ID of the resource to add to
+     * @param {Number} amount the amount of the Resource to add
+     * @returns true if the resource storage is now full, false otherwise
+     */
+    increaseResourceAmount(resourceId, amount) {
+        if (this.#resources[resourceId] === undefined || amount < 0) {
+            return false;
+        }
+
+        let newAmount = amount;
+        // TODO: Figure out if I want this to apply to Crafts as well
+        if (RESOURCES[resourceId].TIER === 1) {
+            newAmount = amount * this.#synergyBoosts[RESOURCES[resourceId].ELEMENT] / BASE_SYNERGY_BOOST;
+        }
+        
+        return this.#resources[resourceId].increaseAmount(newAmount);
+    }
+    
+    removeResourceAmount = (resourceId, amount) => {
+        if (this.#resources[resourceId] === undefined || amount < 0) {
+            return false;
+        }
+
+        this.#resources[resourceId].decreaseAmount(amount);
+
+        return true;
+    }
+    
+    isResourceFull(_resourceId) { return this.getResourceRealAmount(_resourceId) >= this.getResourceCapacity(_resourceId); }
     isResourceUnlocked(_resourceId) { return this.getResourceCapacity(_resourceId) > 0; }
 
     /**
@@ -99,12 +177,13 @@ export class PlayerManager {
         let reqsInfo = structuredClone(PLAYER_LEVEL_UP_REQS[this.#level - 1]);
 
         // Add extra information to each requirement
-        Array.from(reqsInfo).forEach(req => {
+        Array.from(reqsInfo).forEach(requirement => {
             // Add the amount of this resource the Player currently has
-            req.CURRENT_AMOUNT = this.getResourceAmount(req.RESOURCE);
+            requirement.CURRENT_AMOUNT = this.getResourceRealAmount(requirement.RESOURCE);
+            requirement.AMOUNT = this.getAmountReducedByBoost(requirement.BASE_AMOUNT, RESOURCES[requirement.RESOURCE].ELEMENT);
             // Add whether the requirement is satisfied for this resource
-            req.FULFILLED = req.CURRENT_AMOUNT >= req.AMOUNT;
-            req.UNLOCKED = this.isResourceUnlocked(req.RESOURCE);
+            requirement.FULFILLED = requirement.CURRENT_AMOUNT >= requirement.AMOUNT;
+            requirement.UNLOCKED = this.isResourceUnlocked(requirement.RESOURCE);
         });
 
         return reqsInfo;
@@ -139,9 +218,9 @@ export class PlayerManager {
 
         // Rainbow boost increases everything, not just Rainbow
         if (elementID === ELEMENTS.RAINBOW.ID) {
-            this.#genericBoost = BASE_BOOST + newBoostIncrease;
+            this.#genericBoost = BASE_CYBEAST_BOOST + newBoostIncrease;
         } else {
-            this.#elementBoosts[elementID] = BASE_BOOST + newBoostIncrease;
+            this.#elementBoosts[elementID] = BASE_CYBEAST_BOOST + newBoostIncrease;
         }
 
         // Update the Storage capacities for all affected Resources
@@ -150,7 +229,7 @@ export class PlayerManager {
             if (elementID === ELEMENTS.RAINBOW.ID || elementID === resourceData.ELEMENT) {
                 // Update the Storage for the Resource
                 // NOTE: The Boost is stored in a 1000:1 scale to avoid floating point as much as possible. When applying boosts, the elemental boosts and the generic boost are multiplicative, so divide the final result by BASE_BOOST to the power of 2 to convert them into their true values
-                this.#resources[resourceData.ID].setCapacity(Math.round(CAPACITY[resourceData.ID][this.#level - 1] * this.#elementBoosts[resourceData.ELEMENT] * this.#genericBoost / (BASE_BOOST ** 2)));
+                this.#resources[resourceData.ID].setCapacity(Math.round(CAPACITY[resourceData.ID][this.#level - 1] * this.#elementBoosts[resourceData.ELEMENT] * this.#genericBoost / (BASE_CYBEAST_BOOST ** 2)));
             }
         });
 
@@ -179,5 +258,19 @@ export class PlayerManager {
         });
 
         return finishedSuccessfully;
+    }
+
+    /**
+     * Reduce the amount based on the Syngergy boost of the Element passed in, rounding up
+     * @param {Number} amount the amount to reduce
+     * @param {String} elementID the ID of the Element boost to use to reduce the amount
+     * @returns -1 if there is no Synergy boost tied to the Element, the reduced amount otheriwse
+     */
+    getAmountReducedByBoost = (amount, elementID) => {
+        if (this.#synergyBoosts[elementID] === undefined) {
+            return -1;
+        }
+
+        return Math.ceil(amount * BASE_SYNERGY_BOOST / this.#synergyBoosts[elementID]);
     }
 }

@@ -8,91 +8,91 @@ export class CybeastsData {
         this.#stageCost[CYBEASTS.RAINBOW_DRAGON.ID] = [
             // Stage 1 (Unlock)
             [
-                { RESOURCE: RESOURCES.MEGA_ENERGY.ID, AMOUNT: 1 },
-                { RESOURCE: RESOURCES.RAINBOW_GEM.ID, AMOUNT: 5 },
+                { RESOURCE: RESOURCES.MEGA_ENERGY.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: RESOURCES.RAINBOW_GEM.ID, BASE_AMOUNT: 5 },
             ],
             // Stage 2
             [
-                { RESOURCE: RESOURCES.GIGA_ENERGY.ID, AMOUNT: 1 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.QUARTZ.ID, AMOUNT: 1 },
-                { RESOURCE: RESOURCES.RUBY.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.SAPPHIRE.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.EMERALD.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.ZIRCON.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.TOPAZ.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.DIAMOND.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.OBSIDIAN.ID, AMOUNT: 5 },
+                { RESOURCE: RESOURCES.GIGA_ENERGY.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.QUARTZ.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: RESOURCES.RUBY.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.SAPPHIRE.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.EMERALD.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.ZIRCON.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.TOPAZ.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.DIAMOND.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.OBSIDIAN.ID, BASE_AMOUNT: 5 },
             ],
             // Stage 3
             [
-                { RESOURCE: RESOURCES.GIGA_ENERGY.ID, AMOUNT: 4 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.QUARTZ.ID, AMOUNT: 3 },
-                { RESOURCE: RESOURCES.RUBY.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.SAPPHIRE.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.EMERALD.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.ZIRCON.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.TOPAZ.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.DIAMOND.ID, AMOUNT: 10 },
-                { RESOURCE: RESOURCES.OBSIDIAN.ID, AMOUNT: 10 },
+                { RESOURCE: RESOURCES.GIGA_ENERGY.ID, BASE_AMOUNT: 4 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.QUARTZ.ID, BASE_AMOUNT: 3 },
+                { RESOURCE: RESOURCES.RUBY.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.SAPPHIRE.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.EMERALD.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.ZIRCON.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.TOPAZ.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.DIAMOND.ID, BASE_AMOUNT: 10 },
+                { RESOURCE: RESOURCES.OBSIDIAN.ID, BASE_AMOUNT: 10 },
             ],
             // Stage 4
             [
-                { RESOURCE: RESOURCES.TERA_ENERGY.ID, AMOUNT: 1 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.QUARTZ.ID, AMOUNT: 5 },
-                { RESOURCE: RESOURCES.RUBY.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.SAPPHIRE.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.EMERALD.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.ZIRCON.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.TOPAZ.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.DIAMOND.ID, AMOUNT: 15 },
-                { RESOURCE: RESOURCES.OBSIDIAN.ID, AMOUNT: 15 },
+                { RESOURCE: RESOURCES.TERA_ENERGY.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.QUARTZ.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: RESOURCES.RUBY.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.SAPPHIRE.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.EMERALD.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.ZIRCON.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.TOPAZ.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.DIAMOND.ID, BASE_AMOUNT: 15 },
+                { RESOURCE: RESOURCES.OBSIDIAN.ID, BASE_AMOUNT: 15 },
             ],
             // Stage 5
             [
-                { RESOURCE: RESOURCES.TERA_ENERGY.ID, AMOUNT: 4 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 20 },
-                { RESOURCE: RESOURCES.QUARTZ.ID, AMOUNT: 7 },
-                { RESOURCE: RESOURCES.RUBY.ID, AMOUNT: 25 },
-                { RESOURCE: RESOURCES.SAPPHIRE.ID, AMOUNT: 25 },
-                { RESOURCE: RESOURCES.EMERALD.ID, AMOUNT: 25 },
-                { RESOURCE: RESOURCES.ZIRCON.ID, AMOUNT: 25 },
-                { RESOURCE: RESOURCES.TOPAZ.ID, AMOUNT: 25 },
-                { RESOURCE: RESOURCES.DIAMOND.ID, AMOUNT: 25 },
-                { RESOURCE: RESOURCES.OBSIDIAN.ID, AMOUNT: 25 },
+                { RESOURCE: RESOURCES.TERA_ENERGY.ID, BASE_AMOUNT: 4 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 20 },
+                { RESOURCE: RESOURCES.QUARTZ.ID, BASE_AMOUNT: 7 },
+                { RESOURCE: RESOURCES.RUBY.ID, BASE_AMOUNT: 25 },
+                { RESOURCE: RESOURCES.SAPPHIRE.ID, BASE_AMOUNT: 25 },
+                { RESOURCE: RESOURCES.EMERALD.ID, BASE_AMOUNT: 25 },
+                { RESOURCE: RESOURCES.ZIRCON.ID, BASE_AMOUNT: 25 },
+                { RESOURCE: RESOURCES.TOPAZ.ID, BASE_AMOUNT: 25 },
+                { RESOURCE: RESOURCES.DIAMOND.ID, BASE_AMOUNT: 25 },
+                { RESOURCE: RESOURCES.OBSIDIAN.ID, BASE_AMOUNT: 25 },
             ],
         ];
 
         this.#stageCost[ID_STRINGS.ELEMENTAL] = [
             // Stage 1 (Unlock)
             [
-                { RESOURCE: RESOURCES.BYTE_ENERGY.ID, AMOUNT: 8 },
-                { RESOURCE: TEMPLATE_STRINGS.TIER2, AMOUNT: 10 },
+                { RESOURCE: RESOURCES.BYTE_ENERGY.ID, BASE_AMOUNT: 8 },
+                { RESOURCE: TEMPLATE_STRINGS.TIER2, BASE_AMOUNT: 10 },
             ],
             // Stage 2
             [
-                { RESOURCE: RESOURCES.KILO_ENERGY.ID, AMOUNT: 1 },
-                { RESOURCE: TEMPLATE_STRINGS.TIER4, AMOUNT: 1 },
+                { RESOURCE: RESOURCES.KILO_ENERGY.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: TEMPLATE_STRINGS.TIER4, BASE_AMOUNT: 1 },
             ],
             // Stage 3
             [
-                { RESOURCE: RESOURCES.KILO_ENERGY.ID, AMOUNT: 8 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 1 },
-                { RESOURCE: TEMPLATE_STRINGS.TIER4, AMOUNT: 5 },
+                { RESOURCE: RESOURCES.KILO_ENERGY.ID, BASE_AMOUNT: 8 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: TEMPLATE_STRINGS.TIER4, BASE_AMOUNT: 5 },
             ],
             // Stage 4
             [
-                { RESOURCE: RESOURCES.MEGA_ENERGY.ID, AMOUNT: 1 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 3 },
-                { RESOURCE: TEMPLATE_STRINGS.TIER4, AMOUNT: 15 },
+                { RESOURCE: RESOURCES.MEGA_ENERGY.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 3 },
+                { RESOURCE: TEMPLATE_STRINGS.TIER4, BASE_AMOUNT: 15 },
             ],
             // Stage 5
             [
-                { RESOURCE: RESOURCES.GIGA_ENERGY.ID, AMOUNT: 1 },
-                { RESOURCE: RESOURCES.DATA_BOOST.ID, AMOUNT: 5 },
-                { RESOURCE: TEMPLATE_STRINGS.TIER4, AMOUNT: 25 },
+                { RESOURCE: RESOURCES.GIGA_ENERGY.ID, BASE_AMOUNT: 1 },
+                { RESOURCE: RESOURCES.DATA_BOOST.ID, BASE_AMOUNT: 5 },
+                { RESOURCE: TEMPLATE_STRINGS.TIER4, BASE_AMOUNT: 25 },
             ],
         ];
     }
@@ -127,7 +127,7 @@ export class CybeastsData {
         if (stageBaseReqs[currReqType]) {
             normalizedStageReqs[currReqType] = {
                 TYPE: currReqType,
-                AMOUNT: stageBaseReqs[currReqType],
+                BASE_AMOUNT: stageBaseReqs[currReqType],
                 DISPLAY_NAME: "Player Level",
             };
         }
@@ -140,7 +140,7 @@ export class CybeastsData {
         if (stageBaseReqs[currReqType]) {
             normalizedStageReqs[currReqType] = {
                 TYPE: currReqType,
-                AMOUNT: stageBaseReqs[currReqType],
+                BASE_AMOUNT: stageBaseReqs[currReqType],
                 DISPLAY_NAME: ELEMENTS[CYBEASTS[_cybeastId].ELEMENT].DISPLAY_NAME + " Rift Level",
             };
         }
@@ -153,7 +153,7 @@ export class CybeastsData {
         if (stageBaseReqs[currReqType]) {
             normalizedStageReqs[currReqType] = {
                 TYPE: currReqType,
-                AMOUNT: stageBaseReqs[currReqType],
+                BASE_AMOUNT: stageBaseReqs[currReqType],
                 DISPLAY_NAME: "Level",
             };
         }
@@ -173,7 +173,7 @@ export class CybeastsData {
                         TYPE: ID_STRINGS.TARGET_CYBEAST_STAGE,
                         TARGET_CYBEAST: cybeast.ID,
                         DISPLAY_NAME: cybeast.DISPLAY_NAME + " Stage",
-                        AMOUNT: stageBaseReqs[currReqType],
+                        BASE_AMOUNT: stageBaseReqs[currReqType],
                     };
                 }
             });
