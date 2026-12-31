@@ -146,18 +146,35 @@ export class PlayerManager {
         return this.#resources[resourceID].increaseAmount(newAmount);
     }
     
-    removeResourceAmount = (resourceId, amount) => {
-        if (this.#resources[resourceId] === undefined || amount < 0) {
+    /**
+     * Remove the specified amount of the Resource received, indicating whether the amount needs to be reduced according to the boost
+     * @param {String} resourceID the ID of the Resource to remove
+     * @param {Number} amount how much of that Resource to remove
+     * @param {Boolean} reduceAmountByBoost whether the amount should be reduced by the Syngergy boost
+     * @returns false if the Resource was invalid or the amount is below 0, true otherwise
+     */
+    removeResourceAmount = (resourceID, amount, reduceAmountByBoost) => {
+        if (this.#resources[resourceID] === undefined || amount < 0) {
             return false;
         }
 
-        this.#resources[resourceId].decreaseAmount(amount);
+        this.#resources[resourceID].decreaseAmount(reduceAmountByBoost ? this.getAmountReducedByBoost(amount, getResourceInformation(resourceID, RESOURCES_INFO.ELEMENT)) : amount);
 
         return true;
     }
     
     isResourceFull(_resourceId) { return this.getResourceRealAmount(_resourceId) >= this.getResourceCapacity(_resourceId); }
     isResourceUnlocked(_resourceId) { return this.getResourceCapacity(_resourceId) > 0; }
+    /**
+     * Whether the Player has enough of the requested Resource to cover the amount needed, indicating whether the amount needs to be reduced according to the boost
+     * @param {String} resourceID the ID of the Resource to check
+     * @param {Number} amountNeeded how much of that Resource is necessary
+     * @param {Boolean} reduceAmountByBoost whether the amount should be reduced by the Syngergy boost
+     * @returns false if the Resource was invalid or the Resource has less than the required amount, true otherwise
+     */
+    hasEnoughResource = (resourceID, amountNeeded, reduceAmountByBoost) => {
+        return this.getResourceRealAmount(resourceID) >= (reduceAmountByBoost ? this.getAmountReducedByBoost(amountNeeded, getResourceInformation(resourceID, RESOURCES_INFO.ELEMENT)) : amountNeeded);
+    }
 
     /**
      * Obtain the requirements to level up the player

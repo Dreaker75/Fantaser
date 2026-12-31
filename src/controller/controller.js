@@ -5,6 +5,7 @@ import { RiftsManager } from "../model/managers/rifts_manager.js";
 import { SaveManager } from "../model/managers/save_manajer.js";
 import { CybeastsManager } from "../model/managers/cybeasts_manager.js";
 import { getResourceInformation } from "../model/helpers/helpers.js";
+import { CraftingManager } from "../model/managers/crafting_manager.js";
 
 export class Controller {
     #view;
@@ -14,6 +15,7 @@ export class Controller {
     #playerManager;
     #riftsManager;
     #cybeastsManager;
+    #craftingManager;
     //#endregion
 
     //#region Generic elements
@@ -53,6 +55,7 @@ export class Controller {
         this.#playerManager = new PlayerManager(this.#saveManager.getSavedPlayerLevel());
         this.#riftsManager = new RiftsManager();
         this.#cybeastsManager = new CybeastsManager();
+        this.#craftingManager = new CraftingManager();
 
         // Loop each Cybeast to update Level, Stages and Experience amounts with their saved values, if they exist
         Array.from(Object.values(CYBEASTS)).forEach(cybeast => {
@@ -239,7 +242,7 @@ export class Controller {
         }
 
         let reqsFulfilled = true;
-        let craftingReqs = CRAFTS[resourceCrafted];
+        let craftingReqs = this.#craftingManager.getCraftRecipe(resourceCrafted);
         
         // This isn't a craftable Resource
         if (!craftingReqs) {
@@ -248,7 +251,7 @@ export class Controller {
         
         // Make sure the Player has the resources necessary for this craft
         craftingReqs.forEach(requirement => {
-            reqsFulfilled &= this.#playerManager.getResourceRealAmount(requirement.RESOURCE) >= this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, getResourceInformation(requirement.RESOURCE, RESOURCES_INFO.ELEMENT));
+            reqsFulfilled &= this.#playerManager.hasEnoughResource(requirement.RESOURCE, requirement.BASE_AMOUNT, true);
         });
 
         // The Player is lacking 1 or more resources, don't craft the item
@@ -265,7 +268,7 @@ export class Controller {
 
         // Remove the Resources spent on this craft from the Player's Storage
         craftingReqs.forEach(requirement => {
-            this.#playerManager.removeResourceAmount(requirement.RESOURCE, this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, getResourceInformation(requirement.RESOURCE, RESOURCES_INFO.ELEMENT)));
+            this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.BASE_AMOUNT, true);
 
             let newAmount = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
 
@@ -331,10 +334,10 @@ export class Controller {
     /**
      * Sets up the behavior for the Cybeast feeding, including the button's mousedown, mouseup and mouseout events
      * @param {HTMLButtonElement} button the Button that will feed the Cybeast
-     * @param {String} cybeastId the Cybeast that will be fed
+     * @param {String} cybeastID the Cybeast that will be fed
      * @param {String} resourceBeingFed the ID of the Resource to be fed to the Cybeast
      */
-    setUpFeedingCybeast = (button, cybeastId, resourceBeingFed) => {
+    setUpFeedingCybeast = (button, cybeastID, resourceBeingFed) => {
         // Store the controller in a specific variable so we can call it inside the addEventListener calls
         let _controller = this;
 
@@ -372,13 +375,13 @@ export class Controller {
             }
 
             // If the player doesn't have any more resources to feed the Cybeast
-            if (amountToFeed === 0 || this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceBeingFed) <= 0) {
+            if (amountToFeed === 0 || this.#cybeastsManager.getCybeastResourceExpLeft(cybeastID, resourceBeingFed) <= 0) {
                 // Exit the function
                 return;
             }
 
             // Call the feed function with the corresponding values
-            this.#feedCybeast(cybeastId, resourceBeingFed, amountToFeed);
+            this.#feedCybeast(cybeastID, resourceBeingFed, amountToFeed);
 
             // Start the next loop of the feeding function and store it to be able to clear it if necessary
             timeoutFunc = setTimeout(startFeedingCybeast, timeoutInMs);
@@ -443,7 +446,7 @@ export class Controller {
             amountToFeed = DEFAULT_FEED_AMOUNT;
 
             // Run any necessary code after the feeding has stopped
-            _controller.#stopFeedingCybeast(cybeastId, resourceBeingFed);
+            _controller.#stopFeedingCybeast(cybeastID, resourceBeingFed);
         });
     }
 
@@ -707,10 +710,10 @@ export class Controller {
         // Loop through every Resource
         Array.from(Object.values(RESOURCES)).forEach(resource => {
             // Grab the entry for the current Resource in the CRAFTS data
-            let currResourceCraft = CRAFTS[resource.ID];
+            let currResourceCraft = this.#craftingManager.getCraftRecipe(resource.ID);
 
             // If the current Resource has a crafting receipe
-            if (currResourceCraft) {
+            if (currResourceCraft !== null) {
                 // Clone the Craft receipe template
                 let currCraftDiv = this.#resourceCraftTemplate.content.cloneNode(true);
                 
@@ -736,16 +739,18 @@ export class Controller {
     #updateCraftingMenu = () => {
         // Loop through every resource
         Array.from(Object.values(RESOURCES)).forEach(resource => {
-            let craftReq = CRAFTS[resource.ID];
+            let craftReq = this.#craftingManager.getCraftRecipe(resource.ID);
             // If the Resource has a Crafting receipe
-            if (craftReq) {
+            if (craftReq !== null) {
                 // Add the Current Amount, Fulfilled and Unlocked properties to every requirement for easier handling in the View
-                craftReq.forEach(req => {
-                    req.AMOUNT = this.#playerManager.getAmountReducedByBoost(req.BASE_AMOUNT, resource.ELEMENT);
-                    // Get the real value of the Resource when applying the Synergy boost
-                    req.CURRENT_AMOUNT = this.#playerManager.getResourceRealAmount(req.RESOURCE);
-                    req.FULFILLED = req.AMOUNT <= req.CURRENT_AMOUNT;
-                    req.UNLOCKED = this.#playerManager.isResourceUnlocked(req.RESOURCE);
+                craftReq.forEach(requirement => {
+                    // How many of the Resource is required to craft this Resource, reduced by the Synergy Boost
+                    // TODO: When adding the ability to craft multiples at once, this will need to be applied to all of them at once. Otherwise, crafts that only require 1 item will never be discounted
+                    requirement.AMOUNT = this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, resource.ELEMENT);
+                    // How many of the Resource the Player currently has
+                    requirement.CURRENT_AMOUNT = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
+                    requirement.FULFILLED = requirement.AMOUNT <= requirement.CURRENT_AMOUNT;
+                    requirement.UNLOCKED = this.#playerManager.isResourceUnlocked(requirement.RESOURCE);
                 });
 
                 // Update the view of the receipe
@@ -934,7 +939,7 @@ export class Controller {
 
             // Remove the appropiate resources from the Player's storage
             Array.from(requirements).forEach(requirement => {
-                this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT);
+                this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT, false);
 
                 let newAmount = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
 
@@ -991,7 +996,7 @@ export class Controller {
 
         // Remove the required amount of resources from the Player's Storage
         nextLevelRequirements.forEach(requirement => {
-            this.#playerManager.removeResourceAmount(requirement.RESOURCE, this.#playerManager.getAmountReducedByBoost(requirement.BASE_AMOUNT, getResourceInformation(requirement.RESOURCE, RESOURCES_INFO.ELEMENT)));
+            this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.BASE_AMOUNT, true);
 
             let newAmount = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
 
@@ -1063,7 +1068,7 @@ export class Controller {
 
         // Remove the required amount of resources from the Player's Storage
         stageIncreaseCost.forEach(requirement => {
-            this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT);
+            this.#playerManager.removeResourceAmount(requirement.RESOURCE, requirement.AMOUNT, false);
 
             let newAmount = this.#playerManager.getResourceRealAmount(requirement.RESOURCE);
 
@@ -1091,55 +1096,35 @@ export class Controller {
 
     /**
      * Feed the Cybeast the specified amount of the Resource and update values accordingly afterwards
-     * @param {String} cybeastId the Cybeast being fed
-     * @param {String} resourceId the Resource being fed to the Cybeast
+     * @param {String} cybeastID the Cybeast being fed
+     * @param {String} resourceID the Resource being fed to the Cybeast
      * @param {Number} resourceAmount how much of said Resource is being fed
      */
-    #feedCybeast = (cybeastId, resourceId, resourceAmount) => {
-        // If the Cybeast needs less exp than the amount of the Player is trying to use AND it's either the Cybeast's last level OR the Cybeast has more Resources to fill before levelling up, make sure the player only uses as much Resource as they have
-        if (resourceAmount > this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId)) {
-            // If the Cybeast is 1 level away from max level, the amount needs to be capped if it's too big regardless
-            let capAmountToSpend = this.#cybeastsManager.getCybeastLevel(cybeastId) === this.#cybeastsManager.getCybeastMaxLevel(cybeastId) - 1;
-            
-            // If the Cybeast isn't 1 level away from max level, and has more than 1 Resource requirement
-            if (!capAmountToSpend && this.#cybeastsManager.getCybeastExpResources(cybeastId).length > 1) {
-                let resourcesToFeed = this.#cybeastsManager.getCybeastExpResources(cybeastId);
-                
-                Array.from(resourcesToFeed).forEach(resourceToFeed => {
-                    // If any of the other Resources needs to be filled to level up, then don't feed more than the amount left for the current resource
-                    if (resourceToFeed !== resourceId && this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceToFeed) > 0) {
-                        capAmountToSpend = true;
-                    }
-                });
-            }
-            
-            if (capAmountToSpend) {
-                // Only feed enough of the resource for the Cybeast to reach 0 experience needed
-                resourceAmount = Math.min(resourceAmount, this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId));
-            }
-        }
+    #feedCybeast = (cybeastID, resourceID, resourceAmount) => {
+        // Make sure the amount of Resource being fed to the Cybeast is capped if it's reached max level or it needs to be fed other Resources to continue
+        resourceAmount = this.#cybeastsManager.getCappedAmountToFeed(cybeastID, resourceID, resourceAmount);
 
         // Increase the Cybeast's experience for the specific Resource
-        switch (this.#cybeastsManager.increaseCybeastExp(cybeastId, resourceId, resourceAmount)) {
+        switch (this.#cybeastsManager.increaseCybeastExp(cybeastID, resourceID, resourceAmount)) {
             // After feeding the Cybeast the specified amount, it gained enough Experience to level up
             case CYBEAST_EXP_FEEDBACK.READY_TO_LEVEL_UP:
                 // TODO: Play the Level Up animations and sound effects
 
                 // Level up the current Cybeast
-                if (!this.#cybeastsManager.levelUpCybeast(cybeastId)) {
+                if (!this.#cybeastsManager.levelUpCybeast(cybeastID)) {
                     // TODO: There was an error when trying to level up the Cybeast, handle it
                 } else {
                     // A Cybeast has levelled up, update the boosts
-                    this.#updateElementalBoosts(cybeastId);
+                    this.#updateElementalBoosts(cybeastID);
 
                     // Save the new Cybeast level
-                    this.#saveManager.saveCybeastLevel(cybeastId, this.#cybeastsManager.getCybeastLevel(cybeastId));
+                    this.#saveManager.saveCybeastLevel(cybeastID, this.#cybeastsManager.getCybeastLevel(cybeastID));
 
-                    let expRequired = this.#cybeastsManager.getCybeastExpLeft(cybeastId);
+                    let expRequired = this.#cybeastsManager.getCybeastExpLeft(cybeastID);
 
                     // Save the new Cybeast's Experience requirements
                     Array.from(Object.keys(expRequired)).forEach(resource => {
-                        this.#saveManager.saveCybeastExperience(cybeastId, resource, expRequired[resource]);
+                        this.#saveManager.saveCybeastExperience(cybeastID, resource, expRequired[resource]);
                     });
                 }
                 break;
@@ -1155,27 +1140,27 @@ export class Controller {
         this.#updateCybeastsMenu();
 
         // Reduce the Player's Resource count by X
-        this.#playerManager.removeResourceAmount(resourceId, this.#playerManager.getAmountReducedByBoost(resourceAmount, getResourceInformation(resourceId, RESOURCES_INFO.ELEMENT)));
+        this.#playerManager.removeResourceAmount(resourceID, resourceAmount, true);
 
         // Update the Resource display since the Cybeasts can be fed Tier 1 Resources
-        this.#view.updateResourceDisplay(resourceId, this.#playerManager.getResourceRealAmount(resourceId), this.#playerManager.isResourceFull(resourceId));
+        this.#view.updateResourceDisplay(resourceID, this.#playerManager.getResourceRealAmount(resourceID), this.#playerManager.isResourceFull(resourceID));
     }
 
     /**
      * Save all the data involved in the feeding process
-     * @param {String} cybeastId the ID of the Cybeast being fed
-     * @param {String} resourceId the ID of the Resource being fed
+     * @param {String} cybeastID the ID of the Cybeast being fed
+     * @param {String} resourceID the ID of the Resource being fed
      */
-    #stopFeedingCybeast = (cybeastId, resourceId) => {
+    #stopFeedingCybeast = (cybeastID, resourceID) => {
         // Save the new resource amount
-        this.#saveManager.saveResourceAmount(resourceId, this.#playerManager.getResourceRealAmount(resourceId));
+        this.#saveManager.saveResourceAmount(resourceID, this.#playerManager.getResourceRealAmount(resourceID));
 
         // Obtain how much experience the Cybeast needs to reach the next level
-        let experienceLeft = this.#cybeastsManager.getCybeastResourceExpLeft(cybeastId, resourceId);
+        let experienceLeft = this.#cybeastsManager.getCybeastResourceExpLeft(cybeastID, resourceID);
 
         // If a valid value was returned, save it
         if (experienceLeft !== null) {
-            this.#saveManager.saveCybeastExperience(cybeastId, resourceId, experienceLeft);
+            this.#saveManager.saveCybeastExperience(cybeastID, resourceID, experienceLeft);
         }
     }
 

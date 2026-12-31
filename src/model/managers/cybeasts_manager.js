@@ -276,6 +276,40 @@ export class CybeastsManager {
     }
 
     /**
+     * Get the capped amount of Resource that should be fed to the Cybeast, if necessary
+     * @param {String} cybeastID the ID of the Cybeast to check
+     * @param {String} resourceID the ID of the Resource being fed
+     * @param {Number} resourceAmount how much of the Resource is being fed to the Cybeast
+     * @returns resourceAmount if there is no need to cap the amount, otherwise it returns as much as it's needed to leave the Resource's experience at 0
+     */
+    getCappedAmountToFeed = (cybeastID, resourceID, resourceAmount) => {
+        // If the Cybeast needs less exp than the amount of the Player is trying to use AND it's either the Cybeast's last level OR the Cybeast has more Resources to fill before levelling up, make sure the player only uses as much Resource as they have
+        if (resourceAmount > this.getCybeastResourceExpLeft(cybeastID, resourceID)) {
+            // If the Cybeast is 1 level away from max level, the amount needs to be capped if it's too big regardless
+            let capAmountToSpend = this.getCybeastLevel(cybeastID) === this.getCybeastMaxLevel(cybeastID) - 1;
+            
+            // If the Cybeast isn't 1 level away from max level, and has more than 1 Resource requirement
+            if (!capAmountToSpend && this.getCybeastExpResources(cybeastID).length > 1) {
+                let resourcesToFeed = this.getCybeastExpResources(cybeastID);
+                
+                Array.from(resourcesToFeed).forEach(resourceToFeed => {
+                    // If any of the other Resources needs to be filled to level up, then don't feed more than the amount left for the current resource
+                    if (resourceToFeed !== resourceID && this.getCybeastResourceExpLeft(cybeastID, resourceToFeed) > 0) {
+                        capAmountToSpend = true;
+                    }
+                });
+            }
+            
+            if (capAmountToSpend) {
+                // Only feed enough of the resource for the Cybeast to reach 0 experience needed
+                resourceAmount = Math.min(resourceAmount, this.getCybeastResourceExpLeft(cybeastID, resourceID));
+            }
+        }
+
+        return resourceAmount;
+    }
+
+    /**
      * Get the updated boost for the specified Element
      * @param {String} elementId the ID of the Element to get the boost from
      * @returns 0 if no boost was found for the Element, the boost otherwise (on a 1000:1 scale)
